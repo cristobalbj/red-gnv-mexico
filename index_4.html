@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red GNV México — Encuentra estaciones de Gas Natural Vehicular</title>
+<meta name="description" content="Localiza las 91 estaciones de Gas Natural Vehicular en México. Planea tu ruta, calcula tu autonomía y encuentra estaciones NATGAS en tu camino.">
+<meta name="theme-color" content="#0D2B4E">
+<meta property="og:title" content="Red GNV México">
+<meta property="og:description" content="91 estaciones de Gas Natural Vehicular en México. Planea tu ruta y calcula tu autonomía.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230D2B4E'/><path d='M32 10C22 10 14 18 14 27c0 13 18 33 18 33s18-20 18-33c0-9-8-17-18-17z' fill='%2300C47E'/><circle cx='32' cy='27' r='7' fill='white'/></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230D2B4E'/><path d='M32 10C22 10 14 18 14 27c0 13 18 33 18 33s18-20 18-33c0-9-8-17-18-17z' fill='%2300C47E'/><circle cx='32' cy='27' r='7' fill='white'/></svg>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* Selection color */
+  ::selection { background: rgba(26,125,181,.2); color: var(--navy); }
+
+  /* Smooth scrolling */
+  * { scroll-behavior: smooth; }
+
+  /* Hide number input arrows */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+  :root {
+    --green: #00A36C; --green-dark: #007A4F; --green-light: #E8F7F1; --green-mid: #00C47E;
+    --navy: #0D2B4E; --navy-mid: #1A4A72; --blue-natgas: #1A7DB5; --blue-light: #E3F2FD;
+    --gray-50: #F7F8FA; --gray-100: #ECEEF2; --gray-200: #D8DCE3; --gray-400: #9AA1AD;
+    --gray-600: #5A6271; --gray-800: #2C3240; --gray-900: #0D2B4E; --white: #FFFFFF;
+    --sidebar-w: 360px; --header-h: 64px; --mobile-nav-h: 56px;
+    --bg-sidebar: #FFFFFF; --bg-page: #F5F7FA; --bg-input: #F5F7FA;
+    --bg-item-hover: #F5F7FA; --bg-item-active: #E3F2FD; --bg-detail: #FFFFFF;
+    --bg-toggle: #FFFFFF; --border-color: #D8DCE3; --text-primary: #0D2B4E;
+    --text-secondary: #9AA1AD; --text-muted: #5A6271;
+    --shadow-toggle: 2px 0 8px rgba(0,0,0,0.08); --map-filter: none;
+  }
+  .dark {
+    --bg-sidebar: #0F1E30; --bg-page: #091525; --bg-input: #172438;
+    --bg-item-hover: #172438; --bg-item-active: #0A2440; --bg-detail: #0F1E30;
+    --bg-toggle: #0F1E30; --border-color: #1E3450; --text-primary: #E8ECF4;
+    --text-secondary: #5A7A9A; --text-muted: #7A9AB5;
+    --shadow-toggle: 2px 0 8px rgba(0,0,0,0.4); --map-filter: none;
+  }
+  html, body { height: 100%; overflow: hidden; font-family: 'Barlow', sans-serif; color: var(--text-primary); background: var(--navy); transition: background 0.3s; }
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    height: var(--header-h); background: var(--navy);
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+    border-bottom: 1px solid rgba(26,125,181,0.25);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+  .logo-icon { width: 36px; height: 36px; background: var(--blue-natgas); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 22px; height: 22px; }
+  .logo-text { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; color: var(--white); letter-spacing: 0.02em; }
+  .logo-text span { color: var(--green-mid); }
+  .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.12); }
+  .header-title { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.45); letter-spacing: 0.08em; text-transform: uppercase; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .stats-pill { background: rgba(0,196,126,0.12); border: 1px solid rgba(0,196,126,0.3); border-radius: 20px; padding: 5px 14px; display: flex; align-items: center; gap: 8px; }
+  .stats-pill .dot { width: 7px; height: 7px; background: var(--green-mid); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .stats-pill span { font-size: 12px; font-weight: 600; color: var(--green-mid); }
+  .stats-pill small { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .app { display: flex; height: calc(100vh - var(--header-h)); margin-top: var(--header-h); }
+  .sidebar {
+    width: var(--sidebar-w); flex-shrink: 0; height: 100%; background: var(--bg-sidebar);
+    display: flex; flex-direction: column; overflow: hidden;
+    border-right: 1px solid var(--border-color); z-index: 100;
+    transition: width 0.3s cubic-bezier(.4,0,.2,1), min-width 0.3s cubic-bezier(.4,0,.2,1), background 0.3s, border-color 0.3s;
+    min-width: var(--sidebar-w);
+  }
+  .sidebar.collapsed { width: 0 !important; min-width: 0 !important; border-right: none; }
+  .sidebar.collapsed .sidebar-top, .sidebar.collapsed .station-count, .sidebar.collapsed .station-list { opacity: 0; pointer-events: none; }
+  .sidebar-toggle {
+    flex-shrink: 0; align-self: center; position: relative; z-index: 200;
+    width: 20px; height: 56px; background: var(--bg-toggle);
+    border: 1px solid var(--border-color); border-left: none; border-radius: 0 10px 10px 0;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-toggle); transition: background 0.15s, box-shadow 0.15s; margin-left: -1px;
+  }
+  .sidebar-toggle:hover { background: var(--bg-item-active); box-shadow: 4px 0 14px rgba(0,0,0,0.15); }
+  .toggle-arrow { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid var(--blue-natgas); transition: transform 0.3s cubic-bezier(.4,0,.2,1); }
+  .sidebar.collapsed .toggle-arrow { transform: rotate(180deg); }
+  .sidebar-top { padding: 16px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+  .search-box { position: relative; margin-bottom: 10px; }
+  .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--gray-400); }
+  .search-box input { width: 100%; padding: 10px 12px 10px 38px; border: 1.5px solid var(--border-color); border-radius: 10px; font-family: 'Barlow', sans-serif; font-size: 14px; color: var(--text-primary); background: var(--bg-input); transition: border-color .2s, background .2s, color .2s; outline: none; }
+  .search-box input:focus { border-color: var(--blue-natgas); background: var(--bg-sidebar); }
+  .search-box input::placeholder { color: var(--text-secondary); }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip { font-size: 11px; font-weight: 600; font-family: 'Barlow', sans-serif; padding: 4px 10px; border-radius: 20px; border: 1.5px solid var(--border-color); background: var(--bg-sidebar); color: var(--text-muted); cursor: pointer; transition: all .18s; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+  .filter-chip:hover { border-color: var(--blue-natgas); color: var(--blue-natgas); }
+  .filter-chip.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  .station-count { padding: 10px 16px 6px; font-size: 11px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0; }
+  .station-list { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
+  .station-list::-webkit-scrollbar { width: 4px; }
+  .station-list::-webkit-scrollbar-track { background: transparent; }
+  .station-list::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 2px; }
+  .station-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px; border-radius: 10px; cursor: pointer; transition: background .15s; border-bottom: 1px solid transparent; }
+  .station-item:hover { background: var(--bg-item-hover); }
+  .station-item.active { background: var(--bg-item-active); }
+  .station-pin { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .station-pin svg { width: 16px; height: 16px; }
+  .station-info { flex: 1; min-width: 0; }
+  .station-name { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+  .station-location { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-wrap { flex: 1; position: relative; height: 100%; }
+  #map { width: 100%; height: 100%; z-index: 1; }
+  .detail-panel { position: absolute; bottom: 28px; right: 20px; width: 300px; background: var(--bg-detail); border-radius: 16px; box-shadow: 0 8px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08); z-index: 500; overflow: hidden; transform: translateY(20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+  .detail-panel.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .detail-header { padding: 14px 16px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .detail-header-left { flex: 1; min-width: 0; }
+  .detail-nombre { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px; line-height: 1.3; }
+  .detail-municipio { font-size: 12px; color: var(--text-secondary); }
+  .detail-close { width: 26px; height: 26px; flex-shrink: 0; border: none; background: var(--bg-input); border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: background .15s; }
+  .detail-close:hover { background: var(--border-color); }
+  .detail-body { padding: 0 16px 16px; }
+  .detail-addr { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px; padding: 10px; background: var(--bg-input); border-radius: 8px; }
+  .detail-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 20px; margin-bottom: 10px; }
+  .detail-badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .detail-btn { display: block; width: 100%; padding: 10px; background: var(--navy); color: var(--white); border: none; border-radius: 10px; font-family: 'Barlow', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; transition: background .15s; }
+  .detail-btn:hover { background: var(--navy-mid); }
+  .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.15); padding: 0; overflow: hidden; }
+  .leaflet-popup-content { margin: 0; }
+  .leaflet-popup-tip-container { display: none; }
+  .leaflet-control-zoom { border: none !important; border-radius: 10px !important; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.15) !important; }
+  .leaflet-control-zoom a { width: 36px !important; height: 36px !important; line-height: 36px !important; font-size: 18px !important; color: var(--gray-800) !important; background: var(--white) !important; }
+  .leaflet-control-zoom a:hover { background: var(--gray-50) !important; }
+  .empty-state { padding: 32px 16px; text-align: center; color: var(--gray-400); font-size: 13px; }
+  .empty-state svg { width: 40px; height: 40px; margin-bottom: 10px; opacity: .4; }
+  .locate-btn { position: absolute; bottom: 28px; left: 28px; z-index: 500; background: var(--bg-detail); border: none; border-radius: 10px; width: 40px; height: 40px; box-shadow: 0 2px 12px rgba(0,0,0,0.15); cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: background .15s, color .15s; }
+  .locate-btn:hover { background: var(--blue-natgas); color: var(--white); }
+  .locate-btn svg { width: 18px; height: 18px; }
+  .group-header { padding: 6px 10px 3px; font-size: 10px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.1em; text-transform: uppercase; }
+  .darkmode-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 6px 12px; display: flex; align-items: center; gap: 7px; cursor: pointer; transition: background 0.2s, border-color 0.2s; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.7); letter-spacing: 0.03em; flex-shrink: 0; }
+  .darkmode-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+  .dark .darkmode-btn { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); }
+  .darkmode-icon { font-size: 13px; transition: transform 0.4s; }
+  .dark .darkmode-icon { transform: rotate(180deg); }
+  .dark .leaflet-container { background: #1a1a2e !important; }
+  .dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) saturate(0.7); }
+  .dark .leaflet-control-zoom a { background: var(--bg-detail) !important; color: var(--text-primary) !important; }
+  .dark .leaflet-popup-content-wrapper { background: var(--bg-detail) !important; color: var(--text-primary) !important; }
+  .route-panel { margin:0 16px 14px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:12px; overflow:hidden; transition:background 0.3s,border-color 0.3s; }
+  .route-header { padding:10px 12px 8px; font-size:11px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; display:flex; align-items:center; gap:6px; }
+  .route-header svg { width:13px; height:13px; flex-shrink:0; }
+  .route-direction-toggle { display:flex; gap:6px; padding:0 10px 10px; }
+  .dir-btn { flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 6px; font-size:11px; font-weight:600; font-family:'Barlow',sans-serif; border:1.5px solid var(--border-color); border-radius:8px; background:var(--bg-sidebar); color:var(--text-muted); cursor:pointer; transition:all .18s; line-height:1.3; }
+  .dir-btn svg { width:12px; height:12px; flex-shrink:0; }
+  .dir-btn:hover { border-color:var(--blue-natgas); color:var(--blue-natgas); }
+  .dir-btn.active { background:var(--navy); border-color:var(--navy); color:white; }
+  .route-inputs { padding:0 10px 8px; display:flex; flex-direction:column; }
+  .route-input-row { display:flex; align-items:center; gap:8px; }
+  .route-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; margin-left:2px; }
+  .route-line-connector { width:2px; height:12px; background:var(--border-color); margin-left:6px; border-radius:1px; }
+  .route-input-field { flex:1; padding:3px 0; position:relative; }
+  .route-field-label { font-size:10px; font-weight:600; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:2px; }
+  .route-input-field input { width:100%; font-size:12px; font-family:'Barlow',sans-serif; padding:6px 8px; border:1.5px solid var(--border-color); border-radius:7px; background:var(--bg-sidebar); color:var(--text-primary); outline:none; transition:border-color .2s; box-sizing:border-box; }
+  .route-input-field input:focus { border-color:var(--blue-natgas); }
+  .route-input-field input::placeholder { color:var(--text-secondary); }
+  .route-go-btn { padding:8px 12px; background:var(--navy); color:white; border:none; border-radius:8px; font-size:12px; font-weight:600; font-family:'Barlow',sans-serif; cursor:pointer; transition:background .15s; display:flex; align-items:center; justify-content:center; gap:4px; }
+  .route-go-btn:hover { background:var(--navy-mid); }
+  .route-go-btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .route-info { padding:0 12px 10px; display:flex; gap:10px; align-items:center; }
+  .route-stat { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--text-primary); }
+  .route-stat svg { width:14px; height:14px; color:var(--blue-natgas); }
+  .route-clear { margin-left:auto; font-size:11px; color:var(--text-secondary); background:none; border:none; cursor:pointer; font-family:'Barlow',sans-serif; padding:0; text-decoration:underline; }
+  .route-clear:hover { color:var(--text-primary); }
+  .route-error { padding:0 12px 10px; font-size:11px; color:#E24B4A; }
+  .autocomplete-list { position:absolute; top:100%; left:0; right:0; background:var(--bg-sidebar); border:1.5px solid var(--blue-natgas); border-top:none; border-radius:0 0 8px 8px; box-shadow:0 6px 20px rgba(0,0,0,0.12); z-index:9999; max-height:180px; overflow-y:auto; }
+  .autocomplete-list:empty { display:none; }
+  .autocomplete-item { padding:8px 10px; font-size:12px; color:var(--text-primary); cursor:pointer; border-bottom:1px solid var(--border-color); display:flex; align-items:flex-start; gap:7px; line-height:1.4; transition:background 0.1s; }
+  .autocomplete-item:last-child { border-bottom:none; }
+  .autocomplete-item:hover, .autocomplete-item.highlighted { background:var(--bg-item-hover); }
+  .autocomplete-item svg { flex-shrink:0; margin-top:1px; color:var(--text-secondary); }
+  .autocomplete-item span { flex:1; }
+  .autocomplete-item .main { font-weight:600; color:var(--text-primary); display:block; }
+  .autocomplete-item .sub { font-size:11px; color:var(--text-secondary); display:block; }
+
+  /* ═══ SIDEBAR TABS ═══ */
+  .sidebar-tabs { display:flex; border-bottom:1px solid var(--border-color); flex-shrink:0; }
+  .sidebar-tab { flex:1; padding:12px 8px 10px; font-size:12px; font-weight:600; font-family:'Barlow',sans-serif; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); background:none; border:none; cursor:pointer; border-bottom:2px solid transparent; transition:color .15s,border-color .15s; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .sidebar-tab svg { width:14px; height:14px; flex-shrink:0; }
+  .sidebar-tab:hover { color:var(--blue-natgas); }
+  .sidebar-tab.active { color:var(--navy); border-bottom-color:var(--blue-natgas); }
+  .tab-pane { display:none; flex:1; flex-direction:column; overflow:hidden; }
+  .tab-pane.active { display:flex; }
+
+  /* ═══ TRIP ROUTE PANEL ═══ */
+  .trip-panel { display:flex; flex-direction:column; height:100%; overflow:hidden; }
+  .trip-header-zone { flex-shrink:0; overflow:hidden; transition:max-height .35s cubic-bezier(.4,0,.2,1), opacity .25s; max-height:600px; opacity:1; }
+  .trip-header-zone.collapsed { max-height:0; opacity:0; pointer-events:none; }
+  .trip-summary-bar { display:none; flex-shrink:0; padding:8px 16px; background:var(--bg-input); border-bottom:1px solid var(--border-color); align-items:center; gap:10px; cursor:pointer; }
+  .trip-summary-bar:hover { background:var(--bg-item-hover); }
+  .trip-summary-bar.visible { display:flex; }
+  .trip-summary-origin-dest { flex:1; min-width:0; }
+  .trip-summary-od { font-size:11px; color:var(--text-primary); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .trip-summary-od span { color:var(--text-secondary); font-weight:400; }
+  .trip-summary-stats { display:flex; gap:10px; flex-shrink:0; }
+  .trip-summary-stat { font-size:11px; font-weight:700; color:var(--navy); display:flex; align-items:center; gap:3px; }
+  .trip-summary-stat svg { width:12px; height:12px; color:var(--blue-natgas); }
+  .trip-edit-btn { font-size:10px; font-weight:700; color:var(--blue-natgas); background:none; border:none; cursor:pointer; font-family:'Barlow',sans-serif; text-transform:uppercase; letter-spacing:.05em; flex-shrink:0; padding:0; }
+  .trip-results-zone { flex:1; overflow-y:auto; display:flex; flex-direction:column; min-height:0; }
+  .trip-results-zone::-webkit-scrollbar { width:4px; }
+  .trip-results-zone::-webkit-scrollbar-thumb { background:var(--gray-200); border-radius:2px; }
+  .trip-station-list { padding:4px 8px 16px; }
+  .trip-inputs { padding:20px 20px 14px; border-bottom:1px solid var(--border-color); flex-shrink:0; }
+  .trip-input-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .trip-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+  .trip-dot.origin { background:#185FA5; }
+  .trip-dot.dest   { background:#00A36C; }
+  .trip-input-wrap { flex:1; position:relative; }
+  .trip-input-wrap input { width:100%; padding:10px 12px; border:1.5px solid var(--border-color); border-radius:9px; font-family:'Barlow',sans-serif; font-size:13px; color:var(--text-primary); background:var(--bg-input); outline:none; transition:border-color .2s; box-sizing:border-box; }
+  .trip-input-wrap input:focus { border-color:var(--blue-natgas); background:var(--bg-sidebar); }
+  .trip-input-wrap input::placeholder { color:var(--text-secondary); }
+  .trip-connector { width:2px; height:12px; background:var(--border-color); margin-left:6px; border-radius:1px; margin-bottom:8px; }
+  .trip-actions { display:flex; gap:8px; margin-top:12px; }
+  .trip-go-btn { flex:1; padding:9px; background:var(--navy); color:white; border:none; border-radius:9px; font-family:'Barlow',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:background .15s; }
+  .trip-go-btn:hover { background:var(--navy-mid); }
+  .trip-go-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .trip-clear-btn { padding:9px 12px; background:var(--bg-input); color:var(--text-muted); border:1.5px solid var(--border-color); border-radius:9px; font-family:'Barlow',sans-serif; font-size:12px; cursor:pointer; transition:all .15s; }
+  .trip-clear-btn:hover { border-color:var(--text-muted); }
+  .trip-stats { padding:8px 16px; display:flex; gap:12px; flex-shrink:0; border-bottom:1px solid var(--border-color); }
+  .trip-stat { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--text-primary); }
+  .trip-stat svg { width:13px; height:13px; color:var(--blue-natgas); }
+  .trip-results-header { padding:8px 16px 4px; font-size:10px; font-weight:700; color:var(--text-secondary); letter-spacing:.08em; text-transform:uppercase; flex-shrink:0; display:flex; align-items:center; gap:6px; }
+  .trip-results-header .natgas-badge { background:#E3F2FD; color:#1A7DB5; font-size:9px; font-weight:700; padding:1px 6px; border-radius:8px; letter-spacing:.04em; }
+  .trip-station-list { flex:1; overflow-y:auto; padding:4px 8px 16px; }
+  .trip-station-list::-webkit-scrollbar { width:4px; }
+  .trip-station-list::-webkit-scrollbar-thumb { background:var(--gray-200); border-radius:2px; }
+  .trip-station-card { display:flex; align-items:flex-start; gap:10px; padding:10px; border-radius:10px; cursor:pointer; transition:background .15s; margin-bottom:2px; }
+  .trip-station-card:hover { background:var(--bg-item-hover); }
+  .trip-station-card.natgas-card { border-left:3px solid var(--blue-natgas); padding-left:8px; }
+  .trip-detour { font-size:10px; font-weight:600; color:var(--text-secondary); margin-top:3px; display:flex; align-items:center; gap:3px; }
+  .trip-detour svg { width:10px; height:10px; }
+  .trip-detour.near { color:var(--green); }
+  .trip-empty { padding:32px 16px; text-align:center; color:var(--gray-400); font-size:13px; }
+  .trip-empty svg { width:40px; height:40px; margin-bottom:10px; opacity:.3; display:block; margin-left:auto; margin-right:auto; }
+  /* ═══ VEHICLE PANEL ═══ */
+  .vehicle-panel { margin:0; border-bottom:1px solid var(--border-color); flex-shrink:0; }
+  .vehicle-header { padding:12px 20px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; }
+  .vehicle-header-left { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--navy); text-transform:uppercase; letter-spacing:.06em; }
+  .vehicle-header-left svg { width:15px; height:15px; color:var(--blue-natgas); }
+  .vehicle-chevron { width:14px; height:14px; color:var(--text-secondary); transition:transform .2s; }
+  .vehicle-panel.open .vehicle-chevron { transform:rotate(180deg); }
+  .vehicle-body { display:none; padding:0 20px 16px; }
+  .vehicle-panel.open .vehicle-body { display:block; }
+  .vehicle-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .vehicle-field label { display:block; font-size:10px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
+  .vehicle-field input[type=number] { width:100%; padding:9px 12px; border:1.5px solid var(--border-color); border-radius:8px; font-family:'Barlow',sans-serif; font-size:13px; color:var(--text-primary); background:var(--bg-input); outline:none; transition:border-color .2s; }
+  .vehicle-field input[type=number]:focus { border-color:var(--blue-natgas); }
+  .vehicle-field input[type=number]::placeholder { color:var(--text-secondary); }
+  .vehicle-autonomy { display:flex; align-items:center; gap:6px; padding:9px 12px; background:var(--bg-input); border-radius:8px; font-size:12px; font-weight:600; color:var(--text-primary); margin-top:4px; }
+  .vehicle-autonomy svg { width:14px; height:14px; flex-shrink:0; }
+  /* ── Refuel toggle ── */
+  .refuel-toggle { display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding-top:8px; border-top:1px solid var(--border-color); }
+  .refuel-toggle label { font-size:11px; font-weight:600; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; gap:6px; user-select:none; }
+  .refuel-toggle label svg { width:13px; height:13px; }
+  .refuel-switch { position:relative; width:34px; height:20px; flex-shrink:0; }
+  .refuel-switch input { opacity:0; width:0; height:0; position:absolute; }
+  .refuel-track { position:absolute; inset:0; background:var(--border-color); border-radius:20px; cursor:pointer; transition:background .2s; }
+  .refuel-track::after { content:''; position:absolute; width:14px; height:14px; left:3px; top:3px; background:white; border-radius:50%; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .refuel-switch input:checked + .refuel-track { background:var(--blue-natgas); }
+  .refuel-switch input:checked + .refuel-track::after { transform:translateX(14px); }
+  .trip-station-card.refueling { background:var(--blue-light) !important; border-left:3px solid var(--blue-natgas); }
+  .trip-station-card.refueling .refuel-toggle label { color:var(--navy); font-weight:700; }
+
+  /* ── Fuel bar on station cards ── */
+  .fuel-bar-wrap { margin-top:6px; }
+  .fuel-bar-label { display:flex; justify-content:space-between; align-items:center; margin-bottom:3px; }
+  .fuel-bar-label span { font-size:10px; font-weight:600; color:var(--text-secondary); }
+  .fuel-bar-label strong { font-size:11px; font-weight:700; }
+  .fuel-bar-track { height:7px; background:var(--border-color); border-radius:4px; overflow:hidden; }
+  .fuel-bar-fill { height:100%; border-radius:4px; width:0; transition:width 0.8s cubic-bezier(.4,0,.2,1); }
+  .fuel-ok   .fuel-bar-fill { background:var(--blue-natgas); }
+  .fuel-warn .fuel-bar-fill { background:#F59E0B; }
+  .fuel-crit .fuel-bar-fill { background:#E24B4A; }
+  .fuel-ok   .fuel-bar-label strong { color:var(--navy); }
+  .fuel-warn .fuel-bar-label strong { color:#7A5200; }
+  .fuel-crit .fuel-bar-label strong { color:#A32D2D; }
+  /* Coverage alert bar */
+  .coverage-alert { margin:8px 16px 0; padding:10px 12px; border-radius:10px; font-size:12px; font-weight:600; display:flex; align-items:flex-start; gap:8px; }
+  .coverage-alert svg { width:16px; height:16px; flex-shrink:0; margin-top:1px; }
+  .coverage-alert.ok   { background:#E3F2FD; color:#0D2B4E; }
+  .coverage-alert.warn { background:#FFF3CD; color:#7A5200; }
+  .coverage-alert.crit { background:#FDECEA; color:#A32D2D; }
+
+  /* ═══ MOBILE BOTTOM NAV ═══ */
+  .mobile-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: var(--mobile-nav-h);
+    background: var(--bg-sidebar);
+    border-top: 1px solid var(--border-color);
+    z-index: 1100;
+    align-items: stretch;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.10);
+  }
+  .mobile-nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; background: none; border: none; cursor: pointer;
+    color: var(--text-secondary); font-family: 'Barlow', sans-serif;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    transition: color .15s; position: relative;
+  }
+  .mobile-nav-btn svg { width: 20px; height: 20px; }
+  .mobile-nav-btn.active { color: var(--blue-natgas); }
+  .mobile-nav-btn.active::after { content: ''; position: absolute; top: 0; left: 20%; right: 20%; height: 2px; background: var(--blue-natgas); border-radius: 0 0 3px 3px; }
+
+  @media (max-width: 768px) {
+    .mobile-nav { display: flex; }
+    .sidebar-toggle { display: none !important; }
+    .header-divider, .header-title { display: none; }
+    header { padding: 0 16px; }
+    .app { flex-direction: column; height: calc(100vh - var(--header-h) - var(--mobile-nav-h)); }
+    .sidebar { width: 100% !important; min-width: 0 !important; height: 100%; border-right: none; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+    .map-wrap { width: 100%; height: 100%; }
+    .app.view-list .sidebar  { display: flex; }
+    .app.view-list .map-wrap { display: none; }
+    .app.view-map  .sidebar  { display: none; }
+    .app.view-map  .map-wrap { display: block; }
+    .detail-panel { width: calc(100% - 24px); left: 12px; right: 12px; bottom: 16px; }
+    .locate-btn { left: 16px; bottom: 80px; }
+    .darkmode-btn { padding: 5px 10px; }
+    #darkmode-label { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+        <circle cx="12" cy="9" r="2.5" fill="white" stroke="none"/>
+      </svg>
+    </div>
+    <span class="logo-text">Red <span>GNV</span> México</span>
+  </a>
+  <div class="header-divider"></div>
+  <span class="header-title">Gas Natural Vehicular</span>
+  <div class="header-right">
+    <div class="stats-pill">
+      <div class="dot"></div>
+      <span id="header-count">91</span>
+      <small>estaciones activas</small>
+    </div>
+    <button class="darkmode-btn" id="darkmode-btn" onclick="toggleDark()">
+      <span class="darkmode-icon" id="darkmode-icon">🌙</span>
+      <span id="darkmode-label">Modo oscuro</span>
+    </button>
+  </div>
+</header>
+
+<div class="app view-list" id="app">
+  <div class="sidebar">
+    <!-- Tabs -->
+    <div class="sidebar-tabs">
+      <button class="sidebar-tab active" id="tab-estaciones" onclick="switchTab('estaciones')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Estaciones
+      </button>
+      <button class="sidebar-tab" id="tab-ruta" onclick="switchTab('ruta')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/></svg>
+        Planea tu ruta
+      </button>
+    </div>
+
+    <!-- Pane: Estaciones -->
+    <div class="tab-pane active" id="pane-estaciones">
+      <div class="sidebar-top">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search" placeholder="Buscar estación, ciudad…" oninput="applyFilters()">
+        </div>
+        <div class="filter-row" id="filter-row">
+          <button class="filter-chip active" data-estado="all" onclick="setEstado('all',this)">Todas</button>
+        </div>
+      </div>
+      <div class="station-count" id="count-label">91 estaciones</div>
+      <div class="station-list" id="station-list"></div>
+    </div>
+
+    <!-- Pane: Planea tu ruta -->
+    <div class="tab-pane" id="pane-ruta">
+      <div class="trip-panel">
+
+        <!-- Collapsible header zone (inputs + vehicle) -->
+        <div class="trip-header-zone" id="trip-header-zone">
+          <div class="trip-inputs">
+            <div class="trip-input-row">
+              <div class="trip-dot origin"></div>
+              <div class="trip-input-wrap">
+                <input type="text" id="trip-origin" placeholder="Origen: ciudad, dirección…" autocomplete="off">
+                <div class="autocomplete-list" id="ac-trip-origin"></div>
+              </div>
+            </div>
+            <div class="trip-connector"></div>
+            <div class="trip-input-row">
+              <div class="trip-dot dest"></div>
+              <div class="trip-input-wrap">
+                <input type="text" id="trip-dest" placeholder="Destino: ciudad, dirección…" autocomplete="off">
+                <div class="autocomplete-list" id="ac-trip-dest"></div>
+              </div>
+            </div>
+            <div class="trip-actions">
+              <button class="trip-go-btn" id="trip-go-btn" onclick="calcTripRoute()">Buscar estaciones en ruta</button>
+              <button class="trip-clear-btn" onclick="clearTripRoute()">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact summary bar (shown after route is calculated) -->
+        <div class="trip-summary-bar" id="trip-summary-bar" onclick="expandTripHeader()">
+          <div class="trip-summary-origin-dest">
+            <div class="trip-summary-od" id="summary-od">—</div>
+          </div>
+          <div class="trip-summary-stats">
+            <div class="trip-summary-stat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span id="summary-time">—</span>
+            </div>
+            <div class="trip-summary-stat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/></svg>
+              <span id="summary-dist">—</span>
+            </div>
+          </div>
+          <button class="trip-edit-btn">Editar</button>
+        </div>
+
+        <!-- Scrollable results zone -->
+        <div class="trip-results-zone" id="trip-results-zone">
+          <!-- Vehicle panel — shown after route is calculated -->
+          <div class="vehicle-panel" id="vehicle-panel" style="display:none">
+            <div class="vehicle-header" onclick="toggleVehiclePanel()">
+              <div class="vehicle-header-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                Mi vehículo GNV
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:10px;font-weight:600;color:var(--text-secondary);letter-spacing:.04em;text-transform:uppercase;background:var(--bg-input);padding:2px 8px;border-radius:10px;border:1px solid var(--border-color);">Opcional</span>
+                <svg class="vehicle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+              </div>
+            </div>
+            <div class="vehicle-body">
+              <div class="vehicle-row">
+                <div class="vehicle-field">
+                  <label>Tanque (litros)</label>
+                  <input type="number" id="v-tank" placeholder="p. ej. 15" min="1" max="200" oninput="updateAutonomy()">
+                </div>
+                <div class="vehicle-field">
+                  <label>Rendimiento (km/L)</label>
+                  <input type="number" id="v-kmpl" placeholder="p. ej. 25" min="1" max="100" step="0.5" oninput="updateAutonomy()">
+                </div>
+              </div>
+              <div class="vehicle-autonomy" id="v-autonomy" style="display:none">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue-natgas)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/><rect x="9" y="11" width="14" height="10" rx="1"/><path d="M13 16h2"/></svg>
+                <span id="v-autonomy-text">—</span>
+              </div>
+            </div>
+          </div>
+          <div id="coverage-alert-wrap"></div>
+          <div class="trip-results-header" id="trip-results-header" style="display:none">
+            Estaciones en ruta
+            <span class="natgas-badge">NATGAS primero</span>
+          </div>
+          <div class="trip-station-list" id="trip-station-list">
+            <div class="trip-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h18M3 12l4-4M3 12l4 4"/><circle cx="19" cy="12" r="3"/><circle cx="5" cy="12" r="3"/></svg>
+              <p>Ingresa origen y destino para encontrar estaciones GNV a lo largo de tu ruta.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Ocultar panel">
+    <div class="toggle-arrow"></div>
+  </button>
+  <div class="map-wrap" id="map-wrap">
+    <div id="map-loading" style="position:absolute;inset:0;z-index:999;background:var(--bg-page);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--blue-natgas)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+      <span style="font-family:'Barlow',sans-serif;font-size:13px;font-weight:600;color:var(--text-secondary);">Cargando estaciones…</span>
+    </div>
+    <div id="map"></div>
+    <button class="locate-btn" onclick="locateMe()" title="Mi ubicación">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>
+        <circle cx="12" cy="12" r="8" stroke-dasharray="2 2"/>
+      </svg>
+    </button>
+    <div class="detail-panel" id="detail">
+      <div class="detail-header">
+        <div class="detail-header-left">
+          <div class="detail-nombre" id="d-nombre">—</div>
+          <div class="detail-municipio" id="d-municipio">—</div>
+        </div>
+        <button class="detail-close" onclick="closeDetail()">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
+        </button>
+      </div>
+      <div class="detail-body">
+        <span class="detail-badge" id="d-badge"></span>
+        <div class="detail-addr" id="d-addr">—</div>
+        <a id="d-gmaps" href="#" target="_blank" class="detail-btn">Ver en Google Maps →</a>
+      </div>
+      <div class="route-panel" id="route-panel" style="display:none">
+        <div class="route-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          Trazar ruta
+        </div>
+        <div class="route-direction-toggle">
+          <button class="dir-btn active" id="dir-to" onclick="setDirection('to')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            Llegar a la estación
+          </button>
+          <button class="dir-btn" id="dir-from" onclick="setDirection('from')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            Salir de la estación
+          </button>
+        </div>
+        <div class="route-inputs">
+          <div class="route-input-row">
+            <div class="route-dot" style="background:#185FA5"></div>
+            <div class="route-input-field">
+              <div class="route-field-label" id="label-a">Desde</div>
+              <input type="text" id="route-field-a" placeholder="Tu dirección de origen…" onkeydown="if(event.key==='Enter'&&!document.getElementById('ac-list-a').querySelector('.highlighted'))calcRoute()" autocomplete="off">
+              <div class="autocomplete-list" id="ac-list-a"></div>
+            </div>
+          </div>
+          <div class="route-line-connector"></div>
+          <div class="route-input-row">
+            <div class="route-dot" style="background:#00A36C"></div>
+            <div class="route-input-field">
+              <div class="route-field-label" id="label-b">Hasta</div>
+              <input type="text" id="route-field-b" placeholder="" readonly style="cursor:default;opacity:0.7" autocomplete="off">
+              <div class="autocomplete-list" id="ac-list-b"></div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:0 10px 10px;display:flex;gap:6px;">
+          <button class="route-go-btn" id="route-btn" onclick="calcRoute()" style="flex:1">Calcular ruta</button>
+          <button class="route-go-btn" onclick="swapDirection()" title="Invertir sentido" style="background:var(--bg-input);color:var(--text-muted);border:1.5px solid var(--border-color);padding:7px 10px;flex-shrink:0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+        </div>
+        <div class="route-info" id="route-info" style="display:none">
+          <div class="route-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span id="route-time">—</span>
+          </div>
+          <div class="route-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/></svg>
+            <span id="route-dist">—</span>
+          </div>
+          <button class="route-clear" onclick="clearRoute()">Limpiar</button>
+        </div>
+        <div class="route-error" id="route-error" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="mobile-nav" id="mobile-nav">
+  <button class="mobile-nav-btn active" id="mob-btn-list" onclick="setMobileView('list')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+      <line x1="8" y1="18" x2="21" y2="18"/>
+      <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/>
+      <line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+    Lista
+  </button>
+  <button class="mobile-nav-btn" id="mob-btn-map" onclick="setMobileView('map')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+      <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+    </svg>
+    Mapa
+  </button>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SHEET_CSV_URL = 'https://gist.githubusercontent.com/cristobalbj/12e1958e93bc34f35f09408f0dea99c4/raw/estaciones_gnv.csv';
+
+let STATIONS = []; // Se llena al cargar desde Google Sheets
+
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = text.trim().split('\n').filter(l => l.trim());
+  if (lines.length < 2) return [];
+  // Auto-detect delimiter: tab or comma
+  const delimiter = lines[0].includes('\t') ? '\t' : ',';
+  const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+  console.log('Delimiter:', delimiter === '\t' ? 'TAB' : 'COMMA', '| Headers:', headers);
+  return lines.slice(1).map(line => {
+    const cols = [];
+    let current = '', inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQuotes = !inQuotes; }
+      else if (ch === delimiter && !inQuotes) { cols.push(current.trim()); current = ''; }
+      else { current += ch; }
+    }
+    cols.push(current.trim());
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (cols[i] || '').replace(/^"|"$/g, '').trim());
+    return obj;
+  }).filter(r => r.nombre && r.lat && r.lng && !isNaN(parseFloat(r.lat))).map(r => ({
+    nombre:    r.nombre,
+    estado:    r.estado,
+    municipio: r.municipio,
+    direccion: r.direccion,
+    lat:       parseFloat(r.lat),
+    lng:       parseFloat(r.lng)
+  }));
+}
+
+async function loadStations() {
+  const loadingEl = document.getElementById('map-loading');
+  try {
+    const res = await fetch(SHEET_CSV_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    STATIONS = parseCSV(text);
+    if (STATIONS.length === 0) throw new Error('Sin datos');
+    console.log('Estaciones cargadas desde Gist:', STATIONS.length);
+    document.getElementById('header-count').textContent = STATIONS.length;
+    if (loadingEl) loadingEl.style.display = 'none';
+    initMap();
+    if (window.innerWidth <= 768) setMobileView('list');
+  } catch (e) {
+    console.warn('Error cargando Gist:', e.message);
+    console.warn('Usando datos locales como fallback');
+    STATIONS = FALLBACK_STATIONS;
+    document.getElementById('header-count').textContent = STATIONS.length;
+    if (loadingEl) loadingEl.style.display = 'none';
+    initMap();
+    if (window.innerWidth <= 768) setMobileView('list');
+  }
+}
+
+const FALLBACK_STATIONS = [{"nombre":"NATGAS JOSÉ MARÍA CHÁVEZ","estado":"AGUASCALIENTES","municipio":"Aguascalientes","direccion":"Blvd. José María Chávez 2113, Desarrollo sin delimitación Oficial 20280, Aguascalientes Ags.","lat":21.834030545951254,"lng":-102.28946213051991},{"nombre":"NATGAS NACOZARI","estado":"AGUASCALIENTES","municipio":"Aguascalientes","direccion":"Av. Héroe de Nacozari Norte 2910 Manzana 00 Lote 00, Fracc. Las Hadas 20149, Aguascalientes Ags.","lat":21.909663311903717,"lng":-102.2913866128512},{"nombre":"NATGAS OJOCALIENTE","estado":"AGUASCALIENTES","municipio":"Aguascalientes","direccion":"Av. Aguascalientes Ote. 2601 Manzana 0 Lote 00, Col. Ex. Hacienda Ojocaliente Sección Única 20198, Aguascalientes, Ags.","lat":21.88061807454013,"lng":-102.25827884766206},{"nombre":"NATGAS SIGLO XXI","estado":"AGUASCALIENTES","municipio":"Aguascalientes","direccion":"Blvd. Zacatecas Nte. Km3+16 Int.0, Col. Trojes de Alonso 20116, Aguascalientes Ags.","lat":21.944058022524203,"lng":-102.2904001648291},{"nombre":"NATGAS AV. MÉXICO JAPÓN","estado":"GUANAJUATO","municipio":"Celaya","direccion":"Av. México - Japón 437, Ciudad Industrial 38010, Celaya Gto.","lat":20.54942290789497,"lng":-100.79504243981323},{"nombre":"NATGAS ABASTOS","estado":"JALISCO","municipio":"Guadalajara","direccion":"Av. Lázaro Cárdenas 2237 Col. Las Torres 44920, Guadalajara Jal.","lat":20.654866268334256,"lng":-103.37652143363016},{"nombre":"NATGAS LÁZARO CÁRDENAS","estado":"JALISCO","municipio":"Guadalajara","direccion":"Av. Lázaro Cárdenas del Río Oriente 865, La Nogalera 44470, Guadalajara Jal.","lat":20.634696522019564,"lng":-103.339669682673},{"nombre":"NATGAS PERIFÉRICO NORTE","estado":"JALISCO","municipio":"Zapopan","direccion":"Lateral Periférico Norte 616, Col. Lomas de Zapopan 45130, Zapopan, Jalisco","lat":20.740998889456808,"lng":-103.3951448694211},{"nombre":"NATGAS PERISUR","estado":"JALISCO","municipio":"Tlaquepaque","direccion":"Periférico Manuel Gómez Morín numero 8131, Col. Santa María Tequepexpan 45601, Tlaquepaque, Jalisco.","lat":20.607646440252196,"lng":-103.40555264329004},{"nombre":"NATGAS LEÓN NORTE","estado":"GUANAJUATO","municipio":"León","direccion":"Blvd. José María Morelos #475, Col. Ibarrilla 37207, León Gto.","lat":21.168915823357764,"lng":-101.65430500167096},{"nombre":"NATGAS MALECÓN","estado":"GUANAJUATO","municipio":"León","direccion":"Blvd. Miguel Hidalgo #202 Col. Michoacán 37240, León, Gto.","lat":21.134016354875552,"lng":-101.67745604826317},{"nombre":"NATGAS TORRES LANDA","estado":"GUANAJUATO","municipio":"León","direccion":"Blvd. Juan Jose Torres Landa Ote. San Miguel INFONAVIT 37390, León, Guanajuato.","lat":21.100474461728375,"lng":-101.67573341184982},{"nombre":"NATGAS COLÓN","estado":"NUEVO LEÓN","municipio":"Monterrey","direccion":"Av. Cristóbal Colón Ote 1418 Col. Centro 64000, Monterrey, NL.","lat":25.830582659418123,"lng":-100.25537270063636},{"nombre":"NATGAS FÉLIX U. GÓMEZ","estado":"NUEVO LEÓN","municipio":"Monterrey","direccion":"Av. Félix U. Gómez #4032, Col. Juana de Arco 64510, Monterrey, NL.","lat":25.706587715878527,"lng":-100.28429009816884},{"nombre":"NATGAS LAREDO Y LIBRAMIENTO","estado":"NUEVO LEÓN","municipio":"Apodaca","direccion":"Carretera Mty - Santa Rosa #3860, Apodaca, Nuevo León","lat":25.83075583653011,"lng":-100.25543932883546},{"nombre":"NATGAS LINCOLN NL","estado":"NUEVO LEÓN","municipio":"Monterrey","direccion":"Av. Abraham Lincoln #4016 Col. Industrial Lincoln 64310, Monterrey, NL.","lat":25.718060291150103,"lng":-100.35613329083243},{"nombre":"NATGAS UNIVERSIDAD","estado":"NUEVO LEÓN","municipio":"San Nicolás","direccion":"Av. Universidad L91 M1, Col. Villareal 66427, San Nicolas de los Garza, NL.","lat":25.76436701189934,"lng":-100.29328222694895},{"nombre":"NATGAS 5 DE FEBRERO","estado":"QUERÉTARO","municipio":"Querétaro","direccion":"Av. 5 de Febrero 1318, Industrial la Montaña 76150, Querétaro Qro.","lat":20.604122361907283,"lng":-100.41716594302976},{"nombre":"NATGAS CORREGIDORA","estado":"QUERÉTARO","municipio":"Corregidora","direccion":"Av. Paseo Constituyentes #1819, Col. El Pueblito 76900, Corregidora Qro.","lat":20.53207211929442,"lng":-100.44421738133454},{"nombre":"NATGAS EL MARQUÉS","estado":"QUERÉTARO","municipio":"El Marqués","direccion":"El Marqués Carretera Federal No. 57 (Cuerpo norte), Km 196 + 600 Ejido el colorado.","lat":20.572558016653172,"lng":-100.26553286256326},{"nombre":"NATGAS JURIQUILLA","estado":"QUERÉTARO","municipio":"Querétaro","direccion":"Blvd. Azteca 100, La Solana 76220, Querétaro Qro.","lat":20.695582953917782,"lng":-100.43543380488909},{"nombre":"NATGAS OBRERA","estado":"QUERÉTARO","municipio":"Querétaro","direccion":"Blvd. Bernardo Quintana 980 - A, Zona Industrial Benito Juárez 76130, Querétaro Qro.","lat":20.62163998795865,"lng":-100.42413997420756},{"nombre":"NATGAS PALO ALTO","estado":"QUERÉTARO","municipio":"Querétaro","direccion":"Carretera 57, KM 191 en dirección a CDMX, 76248 Querétaro, Querétaro","lat":20.554570923918373,"lng":-100.21927436003409},{"nombre":"NATGAS PROL. BERNARDO QUINTANA","estado":"QUERÉTARO","municipio":"Querétaro","direccion":"Blvd. Bernardo Quintana 2402 int. C, El Arcángel 76113, Querétaro Qro.","lat":20.61755456189643,"lng":-100.45188564013031},{"nombre":"NATGAS PROL. ZARAGOZA","estado":"QUERÉTARO","municipio":"Querétaro","direccion":"Prolongación Ignacio Zaragoza 61 - C, Prados de La Capilla 76176, Querétaro Qro.","lat":20.577062814806727,"lng":-100.41469738390512},{"nombre":"NATGAS PASEO CENTRAL","estado":"QUERÉTARO","municipio":"San Juan del Río","direccion":"Av. Paseo Central 247, Zona Industrial Valle de Oro 76803, San Juan del Río Qro.","lat":20.419732849275167,"lng":-99.97979687375624},{"nombre":"NATGAS EJE 108","estado":"SAN LUIS POTOSÍ","municipio":"San Luis Potosí","direccion":"Eje 108: Av. Benito Juarez #3510-1 Col. Zona Industrial San Luis 78395, San Luis Potosí, Slp.","lat":22.11999539732187,"lng":-100.91147541834316},{"nombre":"NATGAS LA PILA","estado":"SAN LUIS POTOSÍ","municipio":"San Luis Potosí","direccion":"Carretera 57, Km 183 en dirección a SLP, 78422, San Luis Potosí, San Luis Potosí","lat":22.0337987318963,"lng":-100.85033284958607},{"nombre":"NATGAS TLALNEPANTLA","estado":"ESTADO DE MÉXICO","municipio":"Tlalnepantla","direccion":"Av. Jesús Reyes Heroles 190, Hab Valle Ceylan, 54150, Tlalnepantla de Baz, Estado de México","lat":19.533958108332232,"lng":-99.18102567793181},{"nombre":"NATGAS ECATEPEC","estado":"ESTADO DE MÉXICO","municipio":"Ecatepec","direccion":"Av. Central S/N, Santa María Chiconautla 54339, Ecatepec de Morelos, Estado de México.","lat":19.616090287881253,"lng":-99.00614687608169},{"nombre":"INDUGAS","estado":"BAJA CALIFORNIA NORTE","municipio":"TIJUANA","direccion":"Av. Morelos 11401, Parque Industrial el Florido, 22245, Tijuana, Baja California","lat":32.447294063526826,"lng":-116.86927413928385},{"nombre":"NORTHGAS","estado":"BAJA CALIFORNIA NORTE","municipio":"MEXICALI","direccion":"Av. 82 y Calle A 352, Granjas Nuevas, 21390 Mexicali, B.C.","lat":32.605404480045856,"lng":-115.41886619124094},{"nombre":"ENCO GNV CEDA","estado":"CDMX","municipio":"IZTAPALAPA","direccion":"Circuito de Envases vacíos y lateral eje 5 Sur. Lotes 9 y 10A, Iztapalapa, 09040 CDMX","lat":19.37883189758796,"lng":-99.08174385397584},{"nombre":"ENCO GNV BALBUENA","estado":"CDMX","municipio":"VENUSTIANO CARRANZA","direccion":"Cecilio Robelo 3, El Parque, Venustiano Carranza, 15900 Ciudad de México, CDMX","lat":19.42528885287586,"lng":-99.11741968465863},{"nombre":"ENA INSURGENTES","estado":"CHIHUAHUA","municipio":"JUAREZ","direccion":"Av. de los Insurgentes 710 Col, El Barreal, 32040 Juárez, Chih.","lat":31.73367748093261,"lng":-106.47814581017789},{"nombre":"ENA KM 21","estado":"CHIHUAHUA","municipio":"JUAREZ","direccion":"México 45 #11305, Col. Valle Dorado III, 32674 Juárez, Chih.","lat":31.59765461865005,"lng":-106.45629132569681},{"nombre":"ENA TOMAS FERNANDEZ","estado":"CHIHUAHUA","municipio":"JUAREZ","direccion":"Blvd. Tomas Fernández No.7703 Col. Partido Doblado, Juárez, Chuihuahua.","lat":31.732862129232736,"lng":-106.41362340269588},{"nombre":"ENA EJERCITO NACIONAL","estado":"CHIHUAHUA","municipio":"JUAREZ","direccion":"Avenida Ejército Nacional, Blvrd Francisco Villarreal Torres y, Juárez, Chih.","lat":31.678734395686977,"lng":-106.38692548943021},{"nombre":"RINO ENERGY","estado":"COAHUILA","municipio":"SALTILLO","direccion":"Blvd. Vito Alessio Robles, Sin Nombre de Col 25, 25100 Saltillo, Coah.","lat":25.456656739010104,"lng":-100.99991616931723},{"nombre":"ENCO GNV TOREO","estado":"ESTADO DE MÉXICO","municipio":"NAUCALPAN","direccion":"Avenida 16 de Septiembre No. 255 Fracc. Industrial Naucalpan.","lat":19.463563988700653,"lng":-99.21549942883533},{"nombre":"ENCO GNV TRIANGULO","estado":"ESTADO DE MÉXICO","municipio":"NAUCALPAN","direccion":"Av. 16 de septiembre Industrial, Alce Blanco, 53370 Ciudad de México, Méx.","lat":19.46661372770212,"lng":-99.21807728511588},{"nombre":"ENCO GNV TULTITLAN","estado":"ESTADO DE MÉXICO","municipio":"SAN MATEO CUAUTEPEC","direccion":"Av. José López Portillo S/N, San Mateo Cuautepec, 54948 Fuentes del Valle, Méx.","lat":19.62668599997004,"lng":-99.14716540496545},{"nombre":"ENCO GNV TULE","estado":"ESTADO DE MÉXICO","municipio":"TLALNEPANTLA","direccion":"C. Tule 12, Bella Vista Puente de Vigas, 54090 Tlalnepantla, Méx.","lat":19.515921305701823,"lng":-99.2134805316324},{"nombre":"COMSUSTENTA COACALCO","estado":"ESTADO DE MÉXICO","municipio":"COACALCO","direccion":"Coacalco de Berriozabal, Edo. De México","lat":19.654490679450607,"lng":-99.07614427580532},{"nombre":"COMSUSTENTA ECATEPEC","estado":"ESTADO DE MÉXICO","municipio":"ECATEPEC","direccion":"Texcoco de Mora - Ecatepec de Morelos 263, San Isidro Atlautenco, 55064 Ecatepec de Morelos, Méx.","lat":19.617737527447552,"lng":-98.984132319983},{"nombre":"COMSUSTENTA LOS REYES LA PAZ","estado":"ESTADO DE MÉXICO","municipio":"LOS REYES ACAQUILPAN","direccion":"Avenida, Prol.Puebla 13, Los Reyes, 56509 Los Reyes Acaquilpan, Méx.","lat":19.353683857149324,"lng":-98.96184463976228},{"nombre":"COMSUSTENTA TLALNEPANTLA","estado":"ESTADO DE MÉXICO","municipio":"TLALNEPANTLA","direccion":"Av. Toltecas 1197, Industrial Tlaxcolpan, 54030 Tlalnepantla, Méx.","lat":19.555549351141085,"lng":-99.19764339114938},{"nombre":"INFRA","estado":"ESTADO DE MÉXICO","municipio":"NAUCALPAN","direccion":"Av. Ingenieros Militares 4, Parque Industrial, 53370 Naucalpan de Juárez, Méx.","lat":19.46194913628577,"lng":-99.21318143729732},{"nombre":"ITER GAS TOLUCA","estado":"ESTADO DE MÉXICO","municipio":"SAN LORENZO TEPALTITLÁN","direccion":"Via Alfredo del Mazo 522, C.P, 50010 San Lorenzo Tepaltitlán, Méx.","lat":19.298649672241194,"lng":-99.62748294656014},{"nombre":"ITER GAS ZINACATEPEC","estado":"ESTADO DE MÉXICO","municipio":"ZINACATEPEC","direccion":"P.º Pdte. Adolfo López Mateos Manzana 012, San Lorenzo Cuauhtenco, 51355 San Miguel Zinacantepec, Méx.","lat":19.30654210801666,"lng":-99.74919844454067},{"nombre":"WIGAS ECATEPEC","estado":"ESTADO DE MÉXICO","municipio":"ECATEPEC","direccion":"Av. Via Morelos 13, Cuauhtemoc Xalostoc, 55310 Ecatepec de Morelos, Méx.","lat":19.541836574121405,"lng":-99.06921013941371},{"nombre":"WIGAS GNV","estado":"ESTADO DE MÉXICO","municipio":"NAUCALPAN","direccion":"Av. 16 de Septiembre 101, Alce Blanco, 53370 Naucalpan de Juárez, Méx.","lat":19.472480094185137,"lng":-99.22439423163361},{"nombre":"BOREALGAS","estado":"JALISCO","municipio":"TLAQUEPAQUE","direccion":"Puerto de Guaymas 1479, San Pedrito, 45625 San Pedro Tlaquepaque, Jal.","lat":20.619786678615803,"lng":-103.28991249233354},{"nombre":"ENCO GNV GOLDEN","estado":"JALISCO","municipio":"GUADALAJARA","direccion":"Calzada Lázaro Cárdenas del Río, Pzla. B No. 1050, 8 de Julio, 44910 Guadalajara, Jal.","lat":20.646418636612864,"lng":-103.35848007577697},{"nombre":"ENCO GNV SAN PEDRO","estado":"JALISCO","municipio":"TLAQUEPAQUE","direccion":"Prol Gobernador Curiel 6171, Lomas del Cuatro, 45610 San Pedro Tlaquepaque, Jal.","lat":20.585051627040468,"lng":-103.35321048465862},{"nombre":"ENCO GNC CECA","estado":"JALISCO","municipio":"TONALÁ","direccion":"C. Unicornio 75, Santa Cruz de Las Huertas, 45402 Tonalá, Jal.","lat":20.61758727521432,"lng":-103.2798616},{"nombre":"ENERGÍAS LIMPIAS VALANT","estado":"JALISCO","municipio":"LA NORIA","direccion":"CAMINO AL MUELLE S/N, 45683 Jal.","lat":20.49246894692494,"lng":-103.22267528465864},{"nombre":"GANACMEX","estado":"JALISCO","municipio":"ZAPOPAN","direccion":"AVENIDA AVIACIÓN NÚMERO 133, ESQUINA ANTIGUO CAMINO VIEJO A TESISTÁN, COLONIA NUEVO MÉXICO, ZAPOPAN, JALISCO","lat":20.760150953726534,"lng":-103.43995561529158},{"nombre":"GNU ESTACIÓN SATELITAL","estado":"MICHOACÁN","municipio":"MORELIA","direccion":"Perif. Revolución 230A, Elías Pérez Ávalos, 58218 Morelia, Mich.","lat":19.71252813684244,"lng":-101.1676949989018},{"nombre":"GNU GAS NATURAL","estado":"MICHOACÁN","municipio":"MORELIA","direccion":"Perif. Paseo de la República 7875, 14 de Febrero, 58147 Morelia, Mich.","lat":19.70465766174607,"lng":-101.24466859731737},{"nombre":"GNU GAS NATURAL 2","estado":"MICHOACÁN","municipio":"MORELIA","direccion":"Perif. Revolución No. 350, Elías Pérez Ávalos, 58218 Morelia, Mich.","lat":19.715355224690718,"lng":-101.16819621665854},{"nombre":"GASECO MANANTIALES","estado":"MICHOACÁN","municipio":"MORELIA","direccion":"Perif. Paseo de la República 6525, La Quemada, 59146 Morelia, Mich.","lat":19.695405172279813,"lng":-101.24068704590982},{"nombre":"GASECO SAN RAFAEL","estado":"MICHOACÁN","municipio":"MORELIA","direccion":"Perif. Paseo de la República 45, San Rafael, 58255 Morelia, Mich.","lat":19.704397422386798,"lng":-101.15277855224855},{"nombre":"ENCO GNV VALLE SOLEADO","estado":"NUEVO LEÓN","municipio":"GUADALUPE","direccion":"Av. Ruiz Cortines 510 Oriente, Valle Soleado (FOMERREY-107), 67114 Guadalupe, N.L.","lat":25.705165212992558,"lng":-100.15798322883535},{"nombre":"ENCO GNV LINCOLN","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"Avenida Lincoln N°1409 Poniente, Col. Cumbres del Sol, Monterrey, N.L. C.P. 64346.","lat":25.769594889683482,"lng":-100.42087952883534},{"nombre":"ENCO GNV BERNARDO REYES","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"Av Bernardo Reyes 5685, Constituyentes del 57, 64260 Monterrey, N.L.","lat":25.728958603250266,"lng":-100.33160935582328},{"nombre":"GHASE","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"C. Julián Villagrán 1420, Industrial, 64440 Monterrey, N.L.","lat":25.689907340070828,"lng":-100.32170292883535},{"nombre":"GHASE ESCOBEDO","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"Av. Raúl Salinas Lozano 312, Hacienda del Topo, 66072 Cdad. Gral. Escobedo, N.L.","lat":25.792333717368166,"lng":-100.33041639095018},{"nombre":"DGAS","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"Av Rodrigo Gómez 6830, Valle del Topo Chico, 64259 Monterrey, N.L.","lat":25.738015791335656,"lng":-100.3430532646782},{"nombre":"GULF GNV","estado":"NUEVO LEÓN","municipio":"SIMPRODESO","direccion":"Esquina con, Carretera a Colombia, Fidel Velázquez San Km 8, 66080 N.L.","lat":25.849363193631984,"lng":-100.2934829180509},{"nombre":"GANAMEX","estado":"NUEVO LEÓN","municipio":"CIENEGA DE FLORES","direccion":"Carretera 40 salinas-Cienega km 2.9 de flores, 65550 Ciénega de Flores, N.L.","lat":25.935681207432353,"lng":-100.21386645156645},{"nombre":"NATURGY","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"Av. Gral. Lázaro Cárdenas 1215, El Sabino, 67150 Monterrey, N.L.","lat":25.6831708709651,"lng":-100.22994187116467},{"nombre":"NATURGY MADERO","estado":"NUEVO LEÓN","municipio":"MONTERREY","direccion":"Av. Francisco I. Madero 3774, Fierro, 64560 Monterrey, N.L.","lat":25.682967854491416,"lng":-100.27662477052192},{"nombre":"ENERTREES","estado":"NUEVO LEÓN","municipio":"GUADALUPE","direccion":"Gral. Plutarco Elías Calles 413, Unión Modelo, 67160 Guadalupe, N.L.","lat":25.68569744636234,"lng":-100.20003282584052},{"nombre":"ENERGY PLUS GNV","estado":"NUEVO LEÓN","municipio":"APODACA","direccion":"Carretera, Apodaca - Huinala No. 330, Centro, 66600 Cdad. Apodaca, N.L.","lat":25.774752361429417,"lng":-100.18198986321298},{"nombre":"ENCO GNV ESTADIO","estado":"PUEBLA","municipio":"PUEBLA","direccion":"Calz. Ignacio Zaragoza 438, Corredor Industrial la Ciénega, 72220 Heroica Puebla de Zaragoza, Pue.","lat":19.074465183213263,"lng":-98.17161779204831},{"nombre":"ENCO GNV PARQUE ECOLÓGICO","estado":"PUEBLA","municipio":"PUEBLA","direccion":"Calle 26 Sur, Esquina Av. 7 Ote, Colonia Rancho Azcarate, 72501 Heroica Puebla de Zaragoza, Pue.","lat":19.035535055303654,"lng":-98.18411801534137},{"nombre":"NAEVO GNV","estado":"PUEBLA","municipio":"PUEBLA","direccion":"Blvd. Forjadores de Puebla Km.107, Santiago Momoxpan, 72760 Heroica Puebla de Zaragoza, Pue.","lat":19.077381508675685,"lng":-98.27106422883534},{"nombre":"CUGAS","estado":"QUERÉTARO","municipio":"QUERÉTARO","direccion":"Carretera Queretaro, San Luis Potosí - Santiago de Querétaro 34050, Las Flores, 76220 Santa Rosa Jáuregui, Qro.","lat":20.862729259270616,"lng":-100.42718112883531},{"nombre":"CIMAGAS","estado":"SAN LUIS POTOSÍ","municipio":"SAN LUIS POTOSÍ","direccion":"Eje 128 220, Industrial San Luis, 78395 San Luis Potosí, S.L.P.","lat":22.07493293305873,"lng":-100.8990720902009},{"nombre":"MAX GNV INSURGENTES","estado":"SAN LUIS POTOSÍ","municipio":"SAN LUIS POTOSÍ","direccion":"Carr. México-Piedras Negras #175, Fraccionamiento Insurgentes, 78319 San Luis Potosí, S.L.P.","lat":22.157472073791084,"lng":-100.95710124689589},{"nombre":"MAX GNV LA PILA","estado":"SAN LUIS POTOSÍ","municipio":"SAN LUIS POTOSÍ","direccion":"Carretera 57 México, Piedras Negras No. 7951, 78421 San Luis Potosí, S.L.P.","lat":22.046726131117612,"lng":-100.85697942219639},{"nombre":"MAXGNV SAN LUIS REY","estado":"SAN LUIS POTOSÍ","municipio":"SAN LUIS POTOSÍ","direccion":"San Rafael, 78438 Soledad de Graciano Sánchez, S.L.P.","lat":22.156497335144753,"lng":-100.91029030052067},{"nombre":"COMSUSTENTA SAN LUIS POTOSÍ","estado":"SAN LUIS POTOSÍ","municipio":"SAN LUIS POTOSÍ","direccion":"Av. Salvador Nava Martínez 965, Las Pilitas, 78379 San Luis Potosí, S.L.P.","lat":22.133457376632357,"lng":-100.95940715727265},{"nombre":"AAKI GAS","estado":"SONORA","municipio":"HERMOSILLO","direccion":"Proyecto Rio Sonora Hermosillo XXI, 83270 Hermosillo, Son.","lat":29.062528493517277,"lng":-110.96602761349396},{"nombre":"COMSUSTENTA PARAISO TABASCO","estado":"TABASCO","municipio":"QUINTIN","direccion":"Blvd. Manuel Antonio Romero Zurita S/N, 86608 Quintín Arauz, Tab.","lat":18.426263373519525,"lng":-93.22768759096819},{"nombre":"COMSUSTENTA ALTABRISA","estado":"TABASCO","municipio":"VILLAHERMOSA","direccion":"Primero de Mayo, 86190 Villahermosa, Tab.","lat":17.969070549880833,"lng":-92.93641423870619},{"nombre":"GASECO YAUHQUEMEHCAN","estado":"TLAXCALA","municipio":"APIZACO","direccion":"Prol. Blvd. la Libertad 6, Santa Ursula Zimatepec, 90320 Cdad. de Apizaco, Tlax.","lat":19.41767182650164,"lng":-98.15862032949373},{"nombre":"GASECO VERACRUZ","estado":"VERACRUZ","municipio":"VERACRUZ","direccion":"Prol. Miguel Alemán No. 4984, Col. Pedro Ignacio Mata, 91960 Veracruz","lat":19.143567334958753,"lng":-96.14585144698397},{"nombre":"OPTA GAS NATURAL","estado":"YUCATÁN","municipio":"MÉRIDA","direccion":"C. 38 560, Juan Pablo II, 97246 Mérida, Yuc.","lat":20.971079389661405,"lng":-89.68962013343805}];
+
+const ESTADO_COLORS = {
+  "NUEVO LEÓN":{ bg:"#E8F4FF",text:"#185FA5",dot:"#378ADD" },"ESTADO DE MÉXICO":{ bg:"#E8F7F1",text:"#007A4F",dot:"#00A36C" },"JALISCO":{ bg:"#FEF3EC",text:"#993C1D",dot:"#D85A30" },"CHIHUAHUA":{ bg:"#FDF0F4",text:"#993556",dot:"#D4537E" },"MICHOACÁN":{ bg:"#FDF5E8",text:"#854F0B",dot:"#EF9F27" },"SAN LUIS POTOSÍ":{ bg:"#EEEDFE",text:"#3C3489",dot:"#7F77DD" },"PUEBLA":{ bg:"#EAF3DE",text:"#3B6D11",dot:"#639922" },"CDMX":{ bg:"#FCEBEB",text:"#A32D2D",dot:"#E24B4A" },"TABASCO":{ bg:"#E1F5EE",text:"#085041",dot:"#1D9E75" },"SONORA":{ bg:"#EAF3DE",text:"#27500A",dot:"#97C459" },"COAHUILA":{ bg:"#FBEAF0",text:"#72243E",dot:"#ED93B1" },"QUERÉTARO":{ bg:"#E6F1FB",text:"#0C447C",dot:"#85B7EB" },"TLAXCALA":{ bg:"#FAEEDA",text:"#633806",dot:"#FAC775" },"VERACRUZ":{ bg:"#E1F5EE",text:"#0F6E56",dot:"#5DCAA5" },"AGUASCALIENTES":{ bg:"#FEF0FA",text:"#7A1D6E",dot:"#C45DB0" },"GUANAJUATO":{ bg:"#FFF4E6",text:"#7A3B00",dot:"#F08030" },"BAJA CALIFORNIA NORTE":{ bg:"#EEEDFE",text:"#534AB7",dot:"#AFA9EC" },"YUCATÁN":{ bg:"#E6F1FB",text:"#042C53",dot:"#185FA5" }
+};
+
+let map, leafletMarkers=[], currentEstado='all', searchTerm='', selectedIndex=null;
+function getColor(e){return ESTADO_COLORS[e]||{bg:"#F1EFE8",text:"#5F5E5A",dot:"#888780"};}
+function makeIcon(estado, active=false) {
+  const c=getColor(estado),size=active?38:30,r=active?14:11;
+  return L.divIcon({className:'',html:`<svg width="${size}" height="${size+8}" viewBox="0 0 ${size} ${size+8}" xmlns="http://www.w3.org/2000/svg"><filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.25"/></filter><path d="M${size/2} 2C${size/2-r} 2 ${size/2-r*1.6} ${2+r*0.8} ${size/2-r*1.6} ${2+r}c0 ${r*1.4} ${r*1.6} ${r*2.4} ${r*1.6} ${r*2.4}s${r*1.6}-${r} ${r*1.6}-${r*2.4}C${size/2+r*1.6} ${2+r*0.8} ${size/2+r} 2 ${size/2} 2z" fill="${c.dot}" stroke="white" stroke-width="${active?2:1.5}" filter="url(#sh)"/><circle cx="${size/2}" cy="${2+r}" r="${active?6:4.5}" fill="white" opacity="0.95"/></svg>`,iconSize:[size,size+8],iconAnchor:[size/2,size+8],popupAnchor:[0,-(size+8)]});
+}
+
+function initMap() {
+  map = L.map('map', { zoomControl: false }).setView([23.5, -102], 5);
+  setTile(document.body.classList.contains('dark'));
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  const estados = [...new Set(STATIONS.map(s => s.estado))].sort();
+  const row = document.getElementById('filter-row');
+  estados.forEach(e => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-chip'; btn.dataset.estado = e; btn.textContent = e;
+    btn.onclick = () => setEstado(e, btn); row.appendChild(btn);
+  });
+  renderAll();
+}
+
+function renderAll() {
+  leafletMarkers.forEach(m => map.removeLayer(m)); leafletMarkers = [];
+  const term = searchTerm.toLowerCase();
+  const filtered = STATIONS.filter(s => {
+    const matchE = currentEstado === 'all' || s.estado === currentEstado;
+    const matchS = !term || s.nombre.toLowerCase().includes(term) || s.estado.toLowerCase().includes(term) || s.municipio.toLowerCase().includes(term) || s.direccion.toLowerCase().includes(term);
+    return matchE && matchS;
+  });
+  document.getElementById('count-label').textContent = filtered.length + ' estaciones';
+  document.getElementById('header-count').textContent = filtered.length;
+  const list = document.getElementById('station-list');
+  list.innerHTML = '';
+  if (filtered.length === 0) { list.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>Sin resultados</p></div>`; return; }
+  const grouped = {};
+  filtered.forEach(s => { if (!grouped[s.estado]) grouped[s.estado] = []; grouped[s.estado].push(s); });
+  const showGroups = currentEstado === 'all';
+  Object.entries(grouped).forEach(([estado, stations]) => {
+    if (showGroups) { const gh = document.createElement('div'); gh.className = 'group-header'; gh.textContent = estado; list.appendChild(gh); }
+    stations.forEach(s => {
+      const origIdx = STATIONS.indexOf(s), c = getColor(s.estado);
+      const item = document.createElement('div');
+      item.className = 'station-item' + (origIdx === selectedIndex ? ' active' : '');
+      item.dataset.idx = origIdx;
+      item.innerHTML = `<div class="station-pin" style="background:${c.bg}"><svg viewBox="0 0 24 24" fill="none" stroke="${c.dot}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5" fill="${c.dot}" stroke="none"/></svg></div><div class="station-info"><div class="station-name">${s.nombre}</div><div class="station-location">${s.municipio}, ${s.estado}</div></div>`;
+      item.onclick = () => selectStation(origIdx); list.appendChild(item);
+    });
+  });
+  if (!tripModeActive) {
+    filtered.forEach(s => {
+      const origIdx = STATIONS.indexOf(s), isActive = origIdx === selectedIndex;
+      const marker = L.marker([s.lat, s.lng], { icon: makeIcon(s.estado, isActive) });
+      marker.on('click', () => selectStation(origIdx)); marker.addTo(map); leafletMarkers.push(marker);
+    });
+  }
+}
+
+function selectStation(idx) {
+  selectedIndex = idx; const s = STATIONS[idx], c = getColor(s.estado);
+  document.querySelectorAll('.station-item').forEach(el => el.classList.remove('active'));
+  const el = document.querySelector(`.station-item[data-idx="${idx}"]`);
+  if (el) { el.classList.add('active'); el.scrollIntoView({ block:'nearest', behavior:'smooth' }); }
+  currentStation = s;
+  document.getElementById('d-nombre').textContent = s.nombre;
+  document.getElementById('d-municipio').textContent = s.municipio + ' · ' + s.estado;
+  document.getElementById('d-addr').textContent = s.direccion;
+  document.getElementById('route-panel').style.display = 'block';
+  document.getElementById('route-info').style.display = 'none';
+  document.getElementById('route-error').style.display = 'none';
+  routeDirection = 'to';
+  document.getElementById('dir-to').classList.add('active');
+  document.getElementById('dir-from').classList.remove('active');
+  clearRoute(); updateRouteFields();
+  const badge = document.getElementById('d-badge');
+  badge.style.background = c.bg; badge.style.color = c.text;
+  badge.innerHTML = `<span class="dot" style="background:${c.dot}"></span>${s.estado}`;
+  document.getElementById('d-gmaps').href = `https://maps.google.com/?q=${s.lat},${s.lng}`;
+  document.getElementById('detail').classList.add('visible');
+  if (window.innerWidth <= 768) setMobileView('map');
+  map.setView([s.lat, s.lng], Math.max(map.getZoom(), 13), { animate: true });
+  renderAll();
+}
+
+function closeDetail() {
+  selectedIndex = null;
+  document.getElementById('detail').classList.remove('visible');
+  document.getElementById('route-panel').style.display = 'none';
+  clearRoute(); renderAll();
+}
+
+function setEstado(estado, btn) {
+  currentEstado = estado;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); selectedIndex = null;
+  document.getElementById('detail').classList.remove('visible');
+  applyFilters();
+}
+
+function applyFilters() { searchTerm = document.getElementById('search').value; renderAll(); }
+
+function locateMe() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    map.setView([pos.coords.latitude, pos.coords.longitude], 13, { animate: true });
+    L.circleMarker([pos.coords.latitude, pos.coords.longitude], { radius:8, fillColor:'#00A36C', fillOpacity:1, color:'white', weight:2 }).addTo(map).bindPopup('Tu ubicación').openPopup();
+  });
+}
+
+// ── MOBILE VIEW TOGGLE ──────────────────────────────────────────
+let mobileView = 'list';
+function setMobileView(view) {
+  mobileView = view;
+  const app = document.getElementById('app');
+  app.classList.toggle('view-list', view === 'list');
+  app.classList.toggle('view-map', view === 'map');
+  document.getElementById('mob-btn-list').classList.toggle('active', view === 'list');
+  document.getElementById('mob-btn-map').classList.toggle('active', view === 'map');
+  if (view === 'map') setTimeout(() => map.invalidateSize(), 50);
+}
+
+// ── ROUTES ──────────────────────────────────────────────────────
+const ORS_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImY0OGMyMzdlMjE4MDQ3OGY5ZDUxNmFhNTA1NGRjNTdmIiwiaCI6Im11cm11cjY0In0=";
+let routeLayer=null, currentStation=null, routeDirection='to';
+
+function setDirection(dir) { routeDirection=dir; document.getElementById('dir-to').classList.toggle('active',dir==='to'); document.getElementById('dir-from').classList.toggle('active',dir==='from'); clearRoute(); updateRouteFields(); }
+function swapDirection() { setDirection(routeDirection==='to'?'from':'to'); }
+
+function updateRouteFields() {
+  if (!currentStation) return;
+  const name = currentStation.nombre;
+  if (routeDirection === 'to') {
+    document.getElementById('route-field-a').value=''; document.getElementById('route-field-a').placeholder='Tu dirección de origen…'; document.getElementById('route-field-a').readOnly=false; document.getElementById('route-field-a').style.opacity='1'; document.getElementById('route-field-a').style.cursor='text';
+    document.getElementById('route-field-b').value=name; document.getElementById('route-field-b').readOnly=true; document.getElementById('route-field-b').style.opacity='0.7'; document.getElementById('route-field-b').style.cursor='default';
+  } else {
+    document.getElementById('route-field-a').value=name; document.getElementById('route-field-a').readOnly=true; document.getElementById('route-field-a').style.opacity='0.7'; document.getElementById('route-field-a').style.cursor='default';
+    document.getElementById('route-field-b').value=''; document.getElementById('route-field-b').placeholder='Tu destino…'; document.getElementById('route-field-b').readOnly=false; document.getElementById('route-field-b').style.opacity='1'; document.getElementById('route-field-b').style.cursor='text';
+  }
+}
+
+async function geocode(address, inputEl) {
+  if (inputEl && inputEl.dataset.lat && inputEl.dataset.lng) { const lat=parseFloat(inputEl.dataset.lat),lng=parseFloat(inputEl.dataset.lng); inputEl.dataset.lat=''; inputEl.dataset.lng=''; return {lat,lng}; }
+  const url=`https://api.openrouteservice.org/geocode/search?api_key=${ORS_KEY}&text=${encodeURIComponent(address)}&boundary.country=MX&size=1`;
+  const res=await fetch(url), data=await res.json();
+  if (!data.features||data.features.length===0) throw new Error('Dirección no encontrada: '+address);
+  const [lng,lat]=data.features[0].geometry.coordinates; return {lat,lng};
+}
+
+async function calcRoute() {
+  const station={lat:currentStation.lat,lng:currentStation.lng};
+  const userText=routeDirection==='to'?document.getElementById('route-field-a').value.trim():document.getElementById('route-field-b').value.trim();
+  if (!userText) return;
+  const btn=document.getElementById('route-btn'),errEl=document.getElementById('route-error'),infoEl=document.getElementById('route-info');
+  btn.disabled=true; btn.textContent='Calculando…'; errEl.style.display='none'; infoEl.style.display='none';
+  try {
+    const userInputEl=routeDirection==='to'?document.getElementById('route-field-a'):document.getElementById('route-field-b');
+    const userCoord=await geocode(userText,userInputEl);
+    const start=routeDirection==='to'?userCoord:station, end=routeDirection==='to'?station:userCoord;
+    const url=`https://api.openrouteservice.org/v2/directions/driving-car?api_key=${ORS_KEY}&start=${start.lng},${start.lat}&end=${end.lng},${end.lat}`;
+    const res=await fetch(url), data=await res.json();
+    if (!data.features||!data.features.length) throw new Error('No se pudo calcular la ruta');
+    const coords=data.features[0].geometry.coordinates.map(([lng,lat])=>[lat,lng]);
+    const props=data.features[0].properties.summary, distKm=(props.distance/1000).toFixed(1), mins=Math.round(props.duration/60), hrs=Math.floor(mins/60), timeStr=hrs>0?`${hrs}h ${mins%60}min`:`${mins} min`;
+    if (routeLayer) map.removeLayer(routeLayer);
+    routeLayer=L.polyline(coords,{color:'#00A36C',weight:5,opacity:0.88,lineCap:'round',lineJoin:'round'}).addTo(map);
+    if (window._markerA) map.removeLayer(window._markerA);
+    if (window._markerB) map.removeLayer(window._markerB);
+    window._markerA=L.circleMarker([start.lat,start.lng],{radius:8,fillColor:'#185FA5',fillOpacity:1,color:'white',weight:2}).addTo(map).bindPopup(routeDirection==='to'?'<b>Tu origen</b>':`<b>${currentStation.nombre}</b>`);
+    window._markerB=L.circleMarker([end.lat,end.lng],{radius:8,fillColor:'#00A36C',fillOpacity:1,color:'white',weight:2}).addTo(map).bindPopup(routeDirection==='to'?`<b>${currentStation.nombre}</b>`:'<b>Tu destino</b>');
+    map.fitBounds(routeLayer.getBounds(),{padding:[50,50]});
+    document.getElementById('route-time').textContent=timeStr; document.getElementById('route-dist').textContent=distKm+' km'; infoEl.style.display='flex';
+  } catch(e) { errEl.textContent=e.message||'Error al calcular la ruta'; errEl.style.display='block'; }
+  btn.disabled=false; btn.textContent='Calcular ruta';
+}
+
+function clearRoute() {
+  if (routeLayer){map.removeLayer(routeLayer);routeLayer=null;}
+  if (window._markerA){map.removeLayer(window._markerA);window._markerA=null;}
+  if (window._markerB){map.removeLayer(window._markerB);window._markerB=null;}
+  document.getElementById('route-field-a').value=''; document.getElementById('route-field-b').value='';
+  document.getElementById('route-info').style.display='none'; document.getElementById('route-error').style.display='none';
+}
+
+// ── AUTOCOMPLETE ─────────────────────────────────────────────────
+let acTimers={};
+function initAutocomplete(inputId, listId) {
+  const input=document.getElementById(inputId), list=document.getElementById(listId);
+  if (!input||!list) return;
+  input.addEventListener('input',()=>{
+    clearTimeout(acTimers[inputId]); const q=input.value.trim();
+    if (q.length<5||input.readOnly){list.innerHTML='';return;}
+    acTimers[inputId]=setTimeout(()=>fetchSuggestions(q,list,input),500);
+  });
+  input.addEventListener('keydown',(e)=>{
+    const items=list.querySelectorAll('.autocomplete-item'),hi=list.querySelector('.highlighted');
+    let idx=[...items].indexOf(hi);
+    if (e.key==='ArrowDown'){e.preventDefault();if(idx<items.length-1){hi&&hi.classList.remove('highlighted');items[idx+1].classList.add('highlighted');items[idx+1].scrollIntoView({block:'nearest'});}}
+    else if (e.key==='ArrowUp'){e.preventDefault();if(idx>0){hi&&hi.classList.remove('highlighted');items[idx-1].classList.add('highlighted');items[idx-1].scrollIntoView({block:'nearest'});}}
+    else if (e.key==='Enter'){if(hi){e.preventDefault();hi.click();}}
+    else if (e.key==='Escape'){list.innerHTML='';}
+  });
+  document.addEventListener('click',(e)=>{if(!input.contains(e.target)&&!list.contains(e.target))list.innerHTML='';});
+}
+
+async function fetchSuggestions(query, list, input) {
+  try {
+    const url=`https://api.openrouteservice.org/geocode/autocomplete?api_key=${ORS_KEY}&text=${encodeURIComponent(query)}&boundary.country=MX&size=6&layers=address,venue,locality,neighbourhood`;
+    const res=await fetch(url), data=await res.json();
+    list.innerHTML=''; if (!data.features||!data.features.length) return;
+    data.features.forEach(f=>{
+      const props=f.properties, main=props.name||props.label||'', sub=[props.locality,props.region,props.country].filter(Boolean).join(', ');
+      const item=document.createElement('div'); item.className='autocomplete-item';
+      item.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg><span><span class="main">${main}</span><span class="sub">${sub}</span></span>`;
+      item.addEventListener('mousedown',(e)=>{e.preventDefault();input.value=props.label||main;list.innerHTML='';input.dataset.lat=f.geometry.coordinates[1];input.dataset.lng=f.geometry.coordinates[0];});
+      list.appendChild(item);
+    });
+  } catch(e){list.innerHTML='';}
+}
+
+// ── DARK MODE ────────────────────────────────────────────────────
+let tileLayer = null;
+
+function setTile(dark) {
+  if (tileLayer) { map.removeLayer(tileLayer); tileLayer = null; }
+  tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap © CARTO', subdomains: 'abcd', maxZoom: 19
+  });
+  tileLayer.addTo(map);
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+function toggleDark() {
+  const body = document.body, isDark = body.classList.toggle('dark');
+  document.getElementById('darkmode-icon').textContent = isDark ? '☀️' : '🌙';
+  document.getElementById('darkmode-label').textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+  localStorage.setItem('gnv-dark', isDark ? '1' : '0');
+  setTile(isDark);
+}
+
+function toggleSidebar() {
+  const sidebar=document.querySelector('.sidebar'), isCollapsed=sidebar.classList.toggle('collapsed');
+  document.getElementById('sidebar-toggle').title=isCollapsed?'Mostrar panel':'Ocultar panel';
+  setTimeout(()=>map.invalidateSize(),320);
+}
+
+
+// ── SIDEBAR TABS ─────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.sidebar-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('pane-' + tab).classList.add('active');
+  // clear trip markers when leaving ruta tab
+  if (tab === 'estaciones') {
+    clearTripMapLayers();
+  }
+}
+
+// ── TRIP ROUTE ───────────────────────────────────────────────────
+let tripOriginCoord = null, tripDestCoord = null;
+let tripRouteLayer = null, tripMarkerA = null, tripMarkerB = null;
+let tripStationMarkers = [];
+
+let tripModeActive = false;
+
+function placeTripMarker(type, lat, lng) {
+  const color = type === 'origin' ? '#185FA5' : '#00A36C';
+  const label = type === 'origin' ? 'Origen' : 'Destino';
+  if (type === 'origin') {
+    if (tripMarkerA) map.removeLayer(tripMarkerA);
+    tripMarkerA = L.circleMarker([lat, lng], { radius:9, fillColor:color, fillOpacity:1, color:'white', weight:2.5 }).addTo(map).bindPopup(`<b>${label}</b>`);
+  } else {
+    if (tripMarkerB) map.removeLayer(tripMarkerB);
+    tripMarkerB = L.circleMarker([lat, lng], { radius:9, fillColor:color, fillOpacity:1, color:'white', weight:2.5 }).addTo(map).bindPopup(`<b>${label}</b>`);
+  }
+}
+
+async function geocodeTripField(inputId) {
+  const input = document.getElementById(inputId);
+  // Coords already stored by autocomplete selection
+  if (input.dataset.lat && input.dataset.lng) {
+    const c = { lat: parseFloat(input.dataset.lat), lng: parseFloat(input.dataset.lng) };
+    input.dataset.lat = ''; input.dataset.lng = '';
+    return c;
+  }
+  // Fallback: geocode whatever text is in the field
+  const text = input.value.trim();
+  if (!text) return null;
+  const url = `https://api.openrouteservice.org/geocode/search?api_key=${ORS_KEY}&text=${encodeURIComponent(text)}&boundary.country=MX&size=1`;
+  const res = await fetch(url), data = await res.json();
+  if (!data.features || !data.features.length) throw new Error('No se encontró: ' + text);
+  const [lng, lat] = data.features[0].geometry.coordinates;
+  return { lat, lng };
+}
+
+// Point-to-segment distance in km (Haversine approximation)
+function distPointToSegment(p, a, b) {
+  const R = 6371;
+  const toRad = d => d * Math.PI / 180;
+  // Project p onto segment AB using planar approx (good enough for short segments)
+  const ax = a.lng, ay = a.lat, bx = b.lng, by = b.lat, px = p.lng, py = p.lat;
+  const dx = bx - ax, dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  const nx = ax + t * dx, ny = ay + t * dy;
+  // Haversine to nearest point on segment
+  const dLat = toRad(py - ny), dLng = toRad(px - nx);
+  const sinLat = Math.sin(dLat / 2), sinLng = Math.sin(dLng / 2);
+  const aa = sinLat * sinLat + Math.cos(toRad(ny)) * Math.cos(toRad(py)) * sinLng * sinLng;
+  return R * 2 * Math.atan2(Math.sqrt(aa), Math.sqrt(1 - aa));
+}
+
+// Min distance from point to polyline (array of {lat,lng})
+function distPointToRoute(p, routeCoords) {
+  let minDist = Infinity;
+  for (let i = 0; i < routeCoords.length - 1; i++) {
+    const d = distPointToSegment(p, routeCoords[i], routeCoords[i + 1]);
+    if (d < minDist) minDist = d;
+  }
+  return minDist;
+}
+
+function isNatgasStation(s) { return s.nombre && s.nombre.startsWith('NATGAS '); }
+
+function clearTripMapLayers() {
+  if (!map) return;
+  if (tripRouteLayer) { map.removeLayer(tripRouteLayer); tripRouteLayer = null; }
+  if (tripMarkerA) { map.removeLayer(tripMarkerA); tripMarkerA = null; }
+  if (tripMarkerB) { map.removeLayer(tripMarkerB); tripMarkerB = null; }
+  tripStationMarkers.forEach(m => map.removeLayer(m)); tripStationMarkers = [];
+  if (tripModeActive) { tripModeActive = false; renderAll(); }
+}
+
+function expandTripHeader() {
+  document.getElementById('trip-header-zone').classList.remove('collapsed');
+  document.getElementById('trip-summary-bar').classList.remove('visible');
+}
+
+function clearTripRoute() {
+  clearTripMapLayers();
+  tripOriginCoord = null; tripDestCoord = null;
+  document.getElementById('trip-origin').value = '';
+  document.getElementById('trip-dest').value = '';
+  document.getElementById('trip-results-header').style.display = 'none';
+  document.getElementById('trip-station-list').innerHTML = `<div class="trip-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h18M3 12l4-4M3 12l4 4"/><circle cx="19" cy="12" r="3"/><circle cx="5" cy="12" r="3"/></svg><p>Ingresa origen y destino para encontrar estaciones GNV a lo largo de tu ruta.</p></div>`;
+  document.getElementById('trip-go-btn').disabled = false;
+  document.getElementById('trip-go-btn').textContent = 'Buscar estaciones en ruta';
+  document.getElementById('coverage-alert-wrap').innerHTML = '';
+  const vp = document.getElementById('vehicle-panel');
+  vp.style.display = 'none';
+  vp.classList.remove('open');
+  window._tripSuggestions = null;
+  window._refuelSet = new Set();
+  expandTripHeader();
+}
+
+async function calcTripRoute() {
+  const btn = document.getElementById('trip-go-btn');
+  btn.disabled = true; btn.textContent = 'Calculando…';
+  try {
+    const originCoord = await geocodeTripField('trip-origin');
+    const destCoord   = await geocodeTripField('trip-dest');
+    if (!originCoord || !destCoord) throw new Error('Ingresa origen y destino.');
+    tripOriginCoord = originCoord; tripDestCoord = destCoord;
+
+    // Draw origin/dest markers
+    clearTripMapLayers();
+    placeTripMarker('origin', originCoord.lat, originCoord.lng);
+    placeTripMarker('dest',   destCoord.lat,   destCoord.lng);
+
+    // Fetch route
+    const url = `https://api.openrouteservice.org/v2/directions/driving-car?api_key=${ORS_KEY}&start=${originCoord.lng},${originCoord.lat}&end=${destCoord.lng},${destCoord.lat}`;
+    const res = await fetch(url), data = await res.json();
+    if (!data.features || !data.features.length) throw new Error('No se pudo calcular la ruta.');
+
+    const coords = data.features[0].geometry.coordinates.map(([lng, lat]) => ({ lat, lng }));
+    const leafletCoords = coords.map(c => [c.lat, c.lng]);
+    const props = data.features[0].properties.summary;
+    const distKm = (props.distance / 1000).toFixed(1);
+    const mins = Math.round(props.duration / 60);
+    const hrs = Math.floor(mins / 60);
+    const timeStr = hrs > 0 ? `${hrs}h ${mins % 60}min` : `${mins} min`;
+
+    tripRouteLayer = L.polyline(leafletCoords, { color:'#00A36C', weight:5, opacity:.85, lineCap:'round', lineJoin:'round', dashArray: null }).addTo(map);
+    map.fitBounds(tripRouteLayer.getBounds(), { padding: [60, 60] });
+
+    // Hide all regular station pins — only trip suggestions will show
+    tripModeActive = true;
+    renderAll();
+
+    // Show vehicle panel now that we have results
+    const vp = document.getElementById('vehicle-panel');
+    vp.style.display = 'block';
+    if (!vp.classList.contains('open')) vp.classList.add('open');
+
+    // Collapse header zone and show compact summary bar
+    const originText = document.getElementById('trip-origin').value;
+    const destText   = document.getElementById('trip-dest').value;
+    document.getElementById('summary-od').innerHTML =
+      `<span style="color:var(--blue-natgas)">●</span> ${originText.split(',')[0]} → <span style="color:var(--green)">●</span> ${destText.split(',')[0]}`;
+    document.getElementById('summary-time').textContent = timeStr;
+    document.getElementById('summary-dist').textContent = distKm + ' km';
+    document.getElementById('trip-header-zone').classList.add('collapsed');
+    document.getElementById('trip-summary-bar').classList.add('visible');
+
+    // Stats are shown in summary bar — update results header
+    document.getElementById('trip-results-header').style.display = 'flex';
+    const MAX_DETOUR = 5; // km
+    let suggestions = STATIONS.map(s => {
+      const d = distPointToRoute({ lat: s.lat, lng: s.lng }, coords);
+      return { s, d };
+    }).filter(({ d }) => d <= MAX_DETOUR);
+
+    // ── CLUSTER BY STATE ──────────────────────────────────────────
+    // For each state: find the earliest route-point index closest to any station in it
+    // (determines geographic order of the cluster along the route)
+    function closestRouteIdx(station) {
+      let minD = Infinity, minI = 0;
+      coords.forEach((c, i) => {
+        const d = distPointToSegment({ lat: station.lat, lng: station.lng },
+          coords[Math.max(0, i-1)], c);
+        if (d < minD) { minD = d; minI = i; }
+      });
+      return minI;
+    }
+
+    // Group by estado
+    const clusters = {};
+    suggestions.forEach(item => {
+      const e = item.s.estado;
+      if (!clusters[e]) clusters[e] = { items: [], minRouteIdx: Infinity, minDetour: Infinity };
+      clusters[e].items.push(item);
+      const ri = closestRouteIdx(item.s);
+      if (ri < clusters[e].minRouteIdx) clusters[e].minRouteIdx = ri;
+      if (item.d < clusters[e].minDetour) clusters[e].minDetour = item.d;
+    });
+
+    // Sort states by their earliest appearance on the route
+    const sortedEstados = Object.keys(clusters).sort((a, b) =>
+      clusters[a].minRouteIdx - clusters[b].minRouteIdx
+    );
+
+    // Within each state: NATGAS first, then by detour asc
+    sortedEstados.forEach(e => {
+      clusters[e].items.sort((a, b) => {
+        const aN = isNatgasStation(a.s) ? 0 : 1;
+        const bN = isNatgasStation(b.s) ? 0 : 1;
+        if (aN !== bN) return aN - bN;
+        return a.d - b.d;
+      });
+    });
+
+    // Flatten back for map markers (preserve cluster order)
+    const sortedSuggestions = sortedEstados.flatMap(e => clusters[e].items);
+
+    // Store suggestions globally for live recalculation
+    const byRouteOrder = [...sortedSuggestions].map(item => ({
+      ...item,
+      routeIdx: closestRouteIdx(item.s),
+      kmAlongRoute: kmAlongRoute(closestRouteIdx(item.s), coords)
+    })).sort((a, b) => a.routeIdx - b.routeIdx);
+
+    const vehicle = getVehicleData();
+    window._tripSuggestions = { sortedEstados, clusters, sortedSuggestions, byRouteOrder, coords, totalRouteKm: parseFloat(distKm), vehicle };
+    window._refuelSet = new Set();
+
+    // Render sidebar list
+    const list = document.getElementById('trip-station-list');
+    if (sortedSuggestions.length === 0) {
+      list.innerHTML = `<div class="trip-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg><p>No se encontraron estaciones GNV a menos de 5 km de esta ruta.</p></div>`;
+    } else {
+      renderTripCards();
+    }
+
+    // Render highlighted map markers (same cluster order)
+    sortedSuggestions.forEach(({ s }) => {
+      const c = getColor(s.estado);
+      const ng = isNatgasStation(s);
+      const size = ng ? 38 : 32, r = ng ? 14 : 12;
+      const dotColor = ng ? '#1A7DB5' : c.dot;
+      const ring = ng ? `<circle cx="${size/2}" cy="${size/2+1}" r="${size/2-1}" fill="none" stroke="#F59E0B" stroke-width="2.5" opacity="0.9"/>` : '';
+      const icon = L.divIcon({
+        className: '',
+        html: `<svg width="${size}" height="${size+8}" viewBox="0 0 ${size} ${size+8}" xmlns="http://www.w3.org/2000/svg">
+          <filter id="sh2"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.4"/></filter>
+          <path d="M${size/2} 2C${size/2-r} 2 ${size/2-r*1.6} ${2+r*0.8} ${size/2-r*1.6} ${2+r}c0 ${r*1.4} ${r*1.6} ${r*2.4} ${r*1.6} ${r*2.4}s${r*1.6}-${r} ${r*1.6}-${r*2.4}C${size/2+r*1.6} ${2+r*0.8} ${size/2+r} 2 ${size/2} 2z"
+            fill="${dotColor}" stroke="white" stroke-width="2" filter="url(#sh2)"/>
+          <circle cx="${size/2}" cy="${2+r}" r="5" fill="white" opacity="0.95"/>
+          ${ring}
+        </svg>`,
+        iconSize: [size, size+8], iconAnchor: [size/2, size+8], popupAnchor: [0, -(size+8)]
+      });
+      const origIdx = STATIONS.indexOf(s);
+      const m = L.marker([s.lat, s.lng], { icon }).addTo(map);
+      m.on('click', () => selectStation(origIdx));
+      tripStationMarkers.push(m);
+    });
+
+  } catch(e) {
+    document.getElementById('trip-station-list').innerHTML = `<div class="trip-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><p>${e.message || 'Error al calcular la ruta.'}</p></div>`;
+    document.getElementById('trip-results-header').style.display = 'none';
+  }
+  btn.disabled = false; btn.textContent = 'Buscar estaciones en ruta';
+}
+
+
+// ── VEHICLE PANEL ────────────────────────────────────────────────
+function toggleVehiclePanel() {
+  document.getElementById('vehicle-panel').classList.toggle('open');
+}
+
+function updateAutonomy() {
+  const tank = parseFloat(document.getElementById('v-tank').value);
+  const kmpl = parseFloat(document.getElementById('v-kmpl').value);
+  const autonEl = document.getElementById('v-autonomy');
+  if (!isNaN(tank) && !isNaN(kmpl) && tank > 0 && kmpl > 0) {
+    const fullKm = tank * kmpl;
+    document.getElementById('v-autonomy-text').textContent = `Autonomía con tanque lleno: ${Math.round(fullKm)} km`;
+    autonEl.style.display = 'flex';
+  } else {
+    autonEl.style.display = 'none';
+  }
+  // Re-render cards with updated vehicle data if route already calculated
+  if (window._tripSuggestions) renderTripCards();
+}
+
+function getVehicleData() {
+  const tank = parseFloat(document.getElementById('v-tank').value);
+  const kmpl = parseFloat(document.getElementById('v-kmpl').value);
+  if (isNaN(tank) || isNaN(kmpl) || tank <= 0 || kmpl <= 0) return null;
+  const fullKm = tank * kmpl;
+  return { tank, kmpl, availKm: fullKm, fullKm };
+}
+
+// Given sorted stations along route and vehicle data, compute range status for each
+// Returns array of { rangeAtArrival, status: 'ok'|'warn'|'crit', litresAtArrival, kmToNext }
+function computeRangeAnalysis(sortedByRoute, routeTotalKm, vehicle) {
+  if (!vehicle) return null;
+  let remainingKm = vehicle.availKm;
+  const fullRange = vehicle.fullKm;
+  const WARN_THRESHOLD = 0.20;
+
+  const result = [];
+  let prevKmAlongRoute = 0;
+
+  sortedByRoute.forEach(({ s, kmAlongRoute }, i) => {
+    const segmentKm = kmAlongRoute - prevKmAlongRoute;
+    remainingKm -= segmentKm;
+    const pct = remainingKm / fullRange;
+    let status = 'ok';
+    if (remainingKm < 0) status = 'crit';
+    else if (pct < WARN_THRESHOLD) status = 'warn';
+
+    // km to next station (or to destination if last)
+    const nextKm = i < sortedByRoute.length - 1
+      ? sortedByRoute[i + 1].kmAlongRoute - kmAlongRoute
+      : routeTotalKm - kmAlongRoute;
+
+    result.push({ s, kmAlongRoute, remainingKm: Math.max(0, remainingKm), remainingKmRaw: remainingKm, pct: Math.max(0, pct), status, canReach: remainingKm >= 0, kmToNext: Math.round(nextKm), prevStation: i === 0 ? null : sortedByRoute[i - 1].s.nombre });
+    // Always refuel at every station — if user arrives without GNV they can
+    // get there by gasoline and still fill up, so next segment starts full.
+    remainingKm = fullRange;
+    prevKmAlongRoute = kmAlongRoute;
+  });
+
+  // Check if final leg (last station → destination) is reachable
+  const lastKm = sortedByRoute.length > 0 ? sortedByRoute[sortedByRoute.length - 1].kmAlongRoute : 0;
+  const finalLeg = routeTotalKm - lastKm;
+  const canFinish = remainingKm >= finalLeg;
+  return { segments: result, canFinish, remainingAtEnd: remainingKm - finalLeg, finalLeg };
+}
+
+// Estimate km along route to station (projection index * avg segment length)
+function kmAlongRoute(stationRouteIdx, coords) {
+  let dist = 0;
+  const R = 6371;
+  const toRad = d => d * Math.PI / 180;
+  for (let i = 1; i <= stationRouteIdx && i < coords.length; i++) {
+    const a = coords[i-1], b = coords[i];
+    const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+    const aa = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng/2)**2;
+    dist += R * 2 * Math.atan2(Math.sqrt(aa), Math.sqrt(1-aa));
+  }
+  return dist;
+}
+
+// ── TRIP CARDS RENDERER (called on load and on every toggle) ─────
+function renderTripCards() {
+  const { sortedEstados, clusters, sortedSuggestions, byRouteOrder, totalRouteKm } = window._tripSuggestions;
+  const vehicle = getVehicleData(); // Always read fresh from inputs
+  const refuelSet = window._refuelSet;
+
+  // Compute range analysis only for toggled stations
+  const refuelStations = byRouteOrder.filter(item => refuelSet.has(item.s.nombre));
+  const rangeAnalysis = (vehicle && refuelStations.length > 0)
+    ? computeRangeAnalysis(refuelStations, totalRouteKm, vehicle)
+    : null;
+
+  const rangeMap = {};
+  if (rangeAnalysis) {
+    rangeAnalysis.segments.forEach(seg => { rangeMap[seg.s.nombre] = seg; });
+  }
+
+  // Coverage alert
+  const alertWrap = document.getElementById('coverage-alert-wrap');
+  if (!vehicle) {
+    alertWrap.innerHTML = '';
+  } else if (refuelStations.length === 0) {
+    alertWrap.innerHTML = `<div class="coverage-alert warn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Activa "Recargar aquí" en las estaciones donde planeas cargar para ver el análisis de autonomía.</span>
+    </div>`;
+  } else {
+    let alertClass, alertIcon, alertText;
+    const critStation = rangeAnalysis.segments.find(s => !s.canReach);
+    if (critStation) {
+      alertClass = 'crit';
+      alertIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+      alertText = `No alcanzas <b>${critStation.s.nombre}</b> con GNV — recorrerías ~${Math.round(Math.abs(critStation.remainingKmRaw))} km sin gas natural.`;
+    } else if (!rangeAnalysis.canFinish) {
+      alertClass = 'warn';
+      alertIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+      alertText = `Con estas paradas llegas al destino con ~${Math.round(Math.abs(rangeAnalysis.remainingAtEnd))} km sin GNV. Agrega una parada más.`;
+    } else {
+      alertClass = 'ok';
+      alertIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+      alertText = `¡Ruta viable! Llegas al destino con ~${Math.round(rangeAnalysis.remainingAtEnd)} km de GNV de reserva.`;
+    }
+    alertWrap.innerHTML = `<div class="coverage-alert ${alertClass}">${alertIcon}<span>${alertText}</span></div>`;
+  }
+
+  // Render cards
+  const list = document.getElementById('trip-station-list');
+  list.innerHTML = '';
+  sortedEstados.forEach((estado, gi) => {
+    const c = getColor(estado);
+    const gh = document.createElement('div');
+    gh.style.cssText = `padding:${gi === 0 ? '8' : '14'}px 10px 4px;font-size:10px;font-weight:700;color:${c.text};letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:6px;`;
+    gh.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${c.dot};flex-shrink:0;display:inline-block"></span>${estado}`;
+    list.appendChild(gh);
+
+    clusters[estado].items.forEach(({ s, d }) => {
+      const sc = getColor(s.estado);
+      const ng = isNatgasStation(s);
+      const origIdx = STATIONS.indexOf(s);
+      const isRefueling = refuelSet.has(s.nombre);
+      const card = document.createElement('div');
+      card.className = 'trip-station-card' + (ng ? ' natgas-card' : '') + (isRefueling ? ' refueling' : '');
+      const detourClass = d < 1 ? 'near' : '';
+
+      // Fuel bar — only show for toggled stations with vehicle data
+      const rng = rangeMap[s.nombre];
+      let fuelBarHtml = '';
+      if (rng) {
+        const pct = Math.round(Math.max(0, Math.min(100, rng.pct * 100)));
+        const km  = Math.round(rng.remainingKm);
+        const cls = !rng.canReach ? 'fuel-crit' : rng.status === 'warn' ? 'fuel-warn' : 'fuel-ok';
+        const fromLabel = rng.prevStation
+          ? `desde tu recarga en ${rng.prevStation}`
+          : `desde Origen`;
+        const arrivalLabel = !rng.canReach
+          ? `${Math.round(Math.abs(rng.remainingKmRaw))} km sin gas natural ${fromLabel}`
+          : `Llegas con ${km} km de autonomía ${fromLabel}`;
+        fuelBarHtml = `
+          <div class="fuel-bar-wrap ${cls}" data-pct="${pct}" style="margin-top:6px;">
+            <div class="fuel-bar-label">
+              <span>Gas al llegar</span>
+              <strong>${!rng.canReach ? '⛽ 0%' : pct + '%'}</strong>
+            </div>
+            <div class="fuel-bar-track">
+              <div class="fuel-bar-fill" style="width:0%" data-target="${pct}%"></div>
+            </div>
+            <div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">${arrivalLabel}</div>
+          </div>`;
+      }
+
+      const toggleId = `refuel-${origIdx}`;
+      card.innerHTML = `
+        <div class="station-pin" style="background:${sc.bg}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="${sc.dot}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5" fill="${sc.dot}" stroke="none"/></svg>
+        </div>
+        <div class="station-info" style="flex:1;min-width:0">
+          <div class="station-name">${s.nombre}</div>
+          <div class="station-location">${s.municipio}</div>
+          <div class="trip-detour ${detourClass}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M5 12l4-4M5 12l4 4"/></svg>
+            ${d < 0.1 ? 'Sobre la ruta' : d.toFixed(1) + ' km de desvío'}
+          </div>
+          ${fuelBarHtml}
+          <div class="refuel-toggle">
+            <label for="${toggleId}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="10" height="18" rx="2"/>
+                <path d="M13 7h3a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-3"/>
+                <line x1="7" y1="7" x2="9" y2="7"/>
+                <line x1="7" y1="11" x2="9" y2="11"/>
+                <line x1="7" y1="15" x2="9" y2="15"/>
+              </svg>
+              Recargar aquí
+            </label>
+            <label class="refuel-switch">
+              <input type="checkbox" id="${toggleId}" ${isRefueling ? 'checked' : ''} onchange="toggleRefuel('${s.nombre.replace(/'/g,"\\'")}', this.checked)">
+              <span class="refuel-track"></span>
+            </label>
+          </div>
+        </div>`;
+      card.querySelector('.station-name').onclick = () => { selectStation(origIdx); if (window.innerWidth <= 768) setMobileView('map'); };
+      list.appendChild(card);
+    });
+  });
+
+  // Animate fuel bars
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    list.querySelectorAll('.fuel-bar-fill[data-target]').forEach(el => {
+      el.style.width = el.dataset.target;
+    });
+  }));
+}
+
+function toggleRefuel(nombre, checked) {
+  if (checked) window._refuelSet.add(nombre);
+  else window._refuelSet.delete(nombre);
+  renderTripCards();
+}
+
+
+window.addEventListener('load', () => {
+  if (localStorage.getItem('gnv-dark') === '1') document.body.classList.add('dark');
+  if (document.body.classList.contains('dark')) {
+    document.getElementById('darkmode-icon').textContent = '☀️';
+    document.getElementById('darkmode-label').textContent = 'Modo claro';
+  }
+  initAutocomplete('route-field-a','ac-list-a');
+  initAutocomplete('route-field-b','ac-list-b');
+  initAutocomplete('trip-origin','ac-trip-origin');
+  initAutocomplete('trip-dest','ac-trip-dest');
+  loadStations();
+});
+</script>
+</body>
+</html>
